@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>01 / 像素、颜色与几何 — 视觉档案</title>
+  <meta name="description" content="计算机视觉上机一：图像读取、BGR 通道、ROI、灰度变换、伽马校正、几何变换、仿射变换与图像融合。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body class="body-lab ch-01" data-root="../">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>EXPERIMENT 01 / 06</span>
+      </div>
+      <div class="topbar-group">
+        <span>REPRESENTATION / PIXEL</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="../index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="../index.html">总览</a>
+        <a class="nav-link" href="01-pixels.html" aria-current="page">实验档案</a>
+        <a class="nav-link" href="../atlas.html">算法索引</a>
+        <a class="nav-link" href="../about.html">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="../index.html">总览 <span>00</span></a>
+    <a href="01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="../atlas.html">算法索引 <span>33</span></a>
+    <a href="../about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="chapter-hero" data-no="01">
+      <div class="wrap">
+        <div class="chapter-hero-grid">
+          <div>
+            <div class="chapter-kicker">
+              <span class="chapter-dot" aria-hidden="true"></span>
+              <span class="eyebrow">EXPERIMENT 01 / 06 · 2026.10</span>
+            </div>
+            <h1 class="chapter-title">像素、颜色<br><span class="stroke">与几何</span></h1>
+            <p class="chapter-deck">
+              在谈“识别”之前，先回答一个更基本的问题：一张图在计算机里到底是什么？
+              这一页从数组、通道和坐标开始，经过灰度、伽马与插值，走到仿射矩阵。
+              所有高级算法，都站在这层表示之上。
+            </p>
+            <div class="chapter-tags">
+              <span class="tag">OPENCV 5.0</span>
+              <span class="tag">NUMPY</span>
+              <span class="tag">IMAGE I/O</span>
+              <span class="tag">AFFINE</span>
+              <span class="tag">GAMMA</span>
+            </div>
+          </div>
+          <dl class="chapter-meta">
+            <div class="chapter-meta-row"><dt>对应章节</dt><dd><b>第 2 章</b> · 基础知识</dd></div>
+            <div class="chapter-meta-row"><dt>实验环境</dt><dd>Python 3.13 · OpenCV 5.0 · NumPy 2.5 · Matplotlib 3.11</dd></div>
+            <div class="chapter-meta-row"><dt>实验内容</dt><dd>图像 I/O · 通道 · ROI · 缩放 · 灰度 · 伽马 · 几何 · 融合</dd></div>
+            <div class="chapter-meta-row"><dt>核心读数</dt><dd><b>510 × 512 × 3</b> / uint8 / 9 个脚本</dd></div>
+          </dl>
+        </div>
+
+        <figure class="chapter-cover">
+          <img src="../assets/img/lab1-channels.webp" alt="Lena 原图、灰度图、BGR 三通道与红色通道置零的对比">
+        </figure>
+        <div class="cover-caption">
+          <span><b>FIG. 01</b> &nbsp; 同一张 Lena，被拆成颜色、灰度与通道</span>
+          <span>SOURCE: RESULTS_EXP1 / CHANNEL COMPARISON</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap lab-layout">
+      <main class="lab-main">
+
+        <section class="lab-section" id="question">
+          <div class="section-label">01 / 问题</div>
+          <h2>先别急着“识别”，<br>先看清它是什么</h2>
+          <p class="lede">
+            图像在内存里不是一个对象，而是一块有形状、有类型、有取值范围的数字。
+            读图、显示、保存、取 ROI、改一个像素——这些看似琐碎的操作，
+            决定了后面所有算法拿到的输入是否可靠。
+          </p>
+          <p>
+            这次实验的第一件事，是核对 <code>img.shape</code>、<code>img.size</code> 与
+            <code>img.dtype</code>。一张 Lena 被读成 <strong>510 × 512 × 3</strong> 的
+            <code>uint8</code> 数组：高、宽、通道。OpenCV 的默认通道顺序是
+            <strong>BGR</strong>，不是 RGB；索引顺序是 <code>img[y, x]</code>，不是
+            <code>img[x, y]</code>。这两个约定，足够让第一次写代码的人调试半天。
+          </p>
+
+          <div class="kpis">
+            <div class="kpi"><span class="kpi-value">510<small>×512</small></span><span class="kpi-label">图像尺寸 / H × W</span></div>
+            <div class="kpi"><span class="kpi-value">3</span><span class="kpi-label">通道 / B · G · R</span></div>
+            <div class="kpi"><span class="kpi-value">8<small>bit</small></span><span class="kpi-label">单通道取值范围 / 0—255</span></div>
+            <div class="kpi"><span class="kpi-value">9</span><span class="kpi-label">实验脚本 / I/O · 变换 · 融合</span></div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head"><span>01_read_and_inspect.py</span><span>PYTHON / OPENCV</span></div>
+            <pre><span class="k">import</span> cv2 <span class="k">as</span> cv
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+img = cv.imread(<span class="s">"lena.png"</span>, cv.IMREAD_COLOR)   <span class="c"># BGR, uint8</span>
+h, w, c = img.shape
+<span class="k">print</span>(h, w, c, img.dtype)                  <span class="c"># 512 510 3 uint8</span>
+
+b, g, r = cv.split(img)                    <span class="c"># 拆通道</span>
+roi = img[100:200, 300:400]                <span class="c"># [y1:y2, x1:x2]</span>
+img[50:150, 200:300] = roi                 <span class="c"># 把 ROI 贴到别处</span></pre>
+          </div>
+
+          <aside class="callout">
+            <span class="callout-label">第一次踩到的坑</span>
+            <p>用 Matplotlib 显示 OpenCV 读入的图，颜色会“发蓝”——因为它按 RGB 解释，而 OpenCV 给的是 BGR。要么在显示前 <code>cvtColor(img, cv.COLOR_BGR2RGB)</code>，要么记住这个约定，不要在两者之间来回猜。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="channels">
+          <div class="section-label">02 / 颜色</div>
+          <h2>颜色是三个通道<br>共同编出来的</h2>
+          <p>
+            把 B、G、R 三个通道单独取出来，每一个都是一张灰度图：它只记录该颜色分量的强度，
+            不记录“这是什么颜色”。三张图重新叠加，才形成我们看到的彩色图像。
+            下面的显影台可以切换通道，移动指针还能读到具体像素值。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 01</span>
+                <h3>通道显影台</h3>
+              </div>
+              <p class="demo-note">RGB / R / G / B / 灰度五种视图；指针读取源图像像素，坐标为 (x, y)。</p>
+            </div>
+            <div class="demo-body">
+              <div class="demo-grid demo-grid--side">
+                <div class="canvas-panel">
+                  <span class="canvas-label">LENA / CHANNEL VIEW</span>
+                  <canvas id="channelCanvas" width="510" height="512" aria-label="Lena 图像通道查看器"></canvas>
+                  <span class="canvas-readout" id="channelReadout">X <b>--</b> / Y <b>--</b> / R <b>--</b> G <b>--</b> B <b>--</b></span>
+                </div>
+                <div class="demo-side">
+                  <h4>显示模式</h4>
+                  <div class="chip-row" role="group" aria-label="选择颜色通道">
+                    <button class="chip is-active" data-channel="rgb" type="button">RGB</button>
+                    <button class="chip" data-channel="r" type="button">R</button>
+                    <button class="chip" data-channel="g" type="button">G</button>
+                    <button class="chip" data-channel="b" type="button">B</button>
+                    <button class="chip" data-channel="gray" type="button">灰度</button>
+                  </div>
+                  <h4>单通道为什么是灰的？</h4>
+                  <p>一个通道只有一个 0—255 的强度值。把 R 通道单独画成图时，强度被映射到黑白灰，而不是红色。它表达的是“红色分量有多强”，不是“红色”。</p>
+                  <h4>红色通道置零</h4>
+                  <p>把 R 设为 0，画面会偏青。这不是“删掉红色”，而是把每个像素的红色分量归零，剩下 B、G 组合出新的颜色。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="callout">
+            <span class="callout-label">通道不是颜色滤镜</span>
+            <p>把 R 通道单独画成灰度图，看到的是“红色分量有多强”，而不是红色本身。三张分量图重新叠加，才回到彩色图像。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="gamma">
+          <div class="section-label">03 / 灰度与伽马</div>
+          <h2>灰度不是“去色”，<br>是压缩信息</h2>
+          <p>
+            灰度化把三个通道压成一个亮度值。常用权重是
+            <code>Gray = 0.299 R + 0.587 G + 0.114 B</code>：人眼对绿色更敏感，
+            所以绿色权重最大。这个公式不是随便定的，它来自亮度感知。
+          </p>
+          <p>
+            伽马变换则是另一件事：<code>s = r<sup>γ</sup></code>。γ 小于 1 会提亮暗部，
+            γ 大于 1 会压暗亮部。它不改变像素的位置，只改变亮度分布；
+            直方图会告诉你能量被搬到了哪里。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 02</span>
+                <h3>伽马调光台</h3>
+              </div>
+              <p class="demo-note">拖动 γ，观察图像与灰度直方图同步变化。默认 γ=0.40，对应实验中“提亮暗部”的一组结果。</p>
+            </div>
+            <div class="demo-body">
+              <div class="demo-grid demo-grid--side">
+                <div class="canvas-panel">
+                  <span class="canvas-label">GAMMA / LENA</span>
+                  <canvas id="gammaCanvas" width="510" height="512" aria-label="伽马变换结果"></canvas>
+                </div>
+                <div class="demo-side">
+                  <div class="control-row"><span>GAMMA / γ</span><output id="gammaValue">0.40</output></div>
+                  <input id="gammaInput" type="range" min="0.2" max="4" step="0.05" value="0.4" aria-label="伽马值">
+                  <p id="gammaNote">γ &lt; 1：提亮暗部</p>
+                  <h4>输出灰度直方图</h4>
+                  <div class="canvas-panel">
+                    <canvas id="gammaHist" width="512" height="96" aria-label="伽马变换后的灰度直方图"></canvas>
+                  </div>
+                  <p style="margin-top:10px">γ 越小，暗部被拉得越亮；γ 越大，亮部被压得越暗。极端值会让细节堆到一端，所以“看得更亮”不等于“信息更多”。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <figure class="figure">
+            <img src="../assets/img/lab1-gamma.webp" alt="伽马变换曲线与灰度直方图对比">
+            <figcaption><b>FIG. 03</b> 左：不同 γ 的输入—输出曲线；右：原图与 γ=0.4 的灰度直方图。变换把像素从低灰度区搬到了高灰度区。</figcaption>
+          </figure>
+        </section>
+
+        <section class="lab-section" id="geometry">
+          <div class="section-label">04 / 几何</div>
+          <h2>旋转、缩放、平移，<br>最后都写成矩阵</h2>
+          <p>
+            几何变换不是“把图片挪一下”这么简单。平移、旋转、缩放、剪切、翻转，
+            都可以写成对坐标的线性变换；把它们放进同一个矩阵，
+            就得到仿射变换。实验里用三点对应估计仿射矩阵，再用它把整张图映射过去。
+          </p>
+          <p>
+            真正麻烦的是重采样：目标像素落在源图的非整数坐标上，取哪个值？
+            最近邻最快但会有锯齿；双线性更平滑；双三次更细腻，但也可能产生轻微的过冲。
+            插值方法没有绝对的好坏，只有任务与代价的取舍。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 03</span>
+                <h3>仿射变换台</h3>
+              </div>
+              <p class="demo-note">调整旋转角与缩放倍率，观察图像绕中心变换。矩阵读数会随参数变化。</p>
+            </div>
+            <div class="demo-body">
+              <div class="demo-grid demo-grid--side">
+                <div class="canvas-panel">
+                  <span class="canvas-label">AFFINE / CENTER</span>
+                  <canvas id="affineCanvas" width="520" height="520" aria-label="仿射变换预览"></canvas>
+                </div>
+                <div class="demo-side">
+                  <div class="control-row"><span>ROTATE / θ</span><output id="angleValue">0°</output></div>
+                  <input id="angleInput" type="range" min="-60" max="60" step="1" value="0" aria-label="旋转角度">
+                  <div class="control-row"><span>SCALE / s</span><output id="scaleValue">1.00×</output></div>
+                  <input id="scaleInput" type="range" min="0.45" max="1.2" step="0.01" value="1" aria-label="缩放倍率">
+                  <div class="chip-row">
+                    <button class="chip" data-affine-flip type="button">水平翻转</button>
+                    <button class="chip" data-affine-reset type="button">复位</button>
+                  </div>
+                  <h4>线性部分</h4>
+                  <p class="mono" id="affineReadout" style="font-size:10px;color:var(--accent)">[ 1.00  0.00 ]   [ 0.00  1.00 ]</p>
+                  <p style="margin-top:10px">仿射变换保留平行关系；透视变换（单应性）不保留。下一实验的 SIFT 拼接，用的就是更一般的单应性矩阵。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <figure class="figure">
+            <img src="../assets/img/lab1-affine.webp" alt="原图、三点仿射、剪切变换与中心旋转缩放的结果">
+            <figcaption><b>FIG. 04</b> 三点仿射、剪切、绕中心旋转 45° 并缩放 0.7。黑色区域是变换后落在原画布之外的像素。</figcaption>
+          </figure>
+        </section>
+
+        <section class="lab-section" id="results">
+          <div class="section-label">05 / 结果</div>
+          <h2>信息在哪里<br>悄悄丢失</h2>
+          <p>
+            这部分没有“更高级的算法”，只有几个容易被忽略的工程事实：
+            JPEG 是有损压缩，PNG 是无损压缩；缩小图像时插值方法会影响边缘；
+            两张图融合时，权重之和为 1 才能保持整体亮度。它们都不改变“看懂”的结论，
+            但会改变模型看到的证据。
+          </p>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>操作</th><th>参数</th><th>观察</th><th>结论</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>JPEG 保存</td><td>quality 5 / 95</td><td>q5 出现明显块状伪影，q95 几乎无感</td><td>有损压缩会改变局部像素，影响细节任务</td></tr>
+                <tr><td>PNG 保存</td><td>compression 0 / 9</td><td>文件大小变化，像素值不变</td><td>无损压缩只改存储，不改内容</td></tr>
+                <tr><td>缩放</td><td>最近邻 / 双三次</td><td>最近邻锯齿明显，双三次更平滑</td><td>插值方式影响边缘与纹理</td></tr>
+                <tr><td>图像融合</td><td>0.3/0.7 · 0.5/0.5 · 0.7/0.3</td><td>权重越大，对应图像越“显眼”</td><td>加权平均是最简单的融合，权重和为 1</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="figure-grid">
+            <figure class="figure">
+              <img src="../assets/img/lab1-fusion.webp" alt="两幅图像 0.5/0.5 与 0.7/0.3 的融合结果">
+              <figcaption><b>FIG. 05</b> 图像融合：同一场景的两张图，按不同权重叠加。权重不是“调透明度”，而是在做一个逐像素的线性组合。</figcaption>
+            </figure>
+            <figure class="figure">
+              <img src="../assets/img/lab1-roi.webp" alt="ROI 提取、缩放与显示对比">
+              <figcaption><b>FIG. 06</b> ROI 与缩放：先定位，再重采样。注意 ROI 的切片顺序是 <code>[y1:y2, x1:x2]</code>。</figcaption>
+            </figure>
+          </div>
+
+          <aside class="callout">
+            <span class="callout-label">数据边界</span>
+            <p>这一页的结论来自课程实验中的 Lena、rice、fusion1/2 等图像，不是大规模评测。它想说明的是“表示与操作会怎样改变输入”，而不是比较某个算法在公开数据集上的强弱。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="takeaway">
+          <div class="section-label">06 / 复盘</div>
+          <h2>我学到的</h2>
+          <ul class="bullets">
+            <li><strong>先看 shape、dtype、通道顺序。</strong> 这三个信息不对，后面的显示、索引和颜色转换都会错。</li>
+            <li><strong>坐标是 (x, y)，数组是 [y, x]。</strong> 数学坐标和矩阵索引不是一回事，画图时尤其容易混。</li>
+            <li><strong>灰度化与伽马都在改“分布”。</strong> 一个压掉颜色，一个搬移亮度；它们不增加信息，只改变信息呈现。</li>
+            <li><strong>几何变换的核心是重采样。</strong> 矩阵决定“从哪里取”，插值决定“取到什么”。</li>
+            <li><strong>压缩、缩放、融合都会留下痕迹。</strong> 如果任务依赖细节，预处理就不是无关紧要的一步。</li>
+          </ul>
+          <aside class="callout callout--dark">
+            <span class="callout-label">一句话带走</span>
+            <p>计算机视觉的第一步不是“识别”，而是承认：图像只是一块数字，所有意义都要从这块数字里被重新组织出来。</p>
+          </aside>
+        </section>
+
+      </main>
+
+      <aside class="lab-aside">
+        <nav class="lab-nav" aria-label="本页目录">
+          <a href="#question"><span>01</span> 先看清它是什么</a>
+          <a href="#channels"><span>02</span> 颜色与通道</a>
+          <a href="#gamma"><span>03</span> 灰度与伽马</a>
+          <a href="#geometry"><span>04</span> 几何与插值</a>
+          <a href="#results"><span>05</span> 结果与丢失</a>
+          <a href="#takeaway"><span>06</span> 我学到的</a>
+        </nav>
+        <div class="aside-card">
+          <span class="label">实验读数</span>
+          <p>9 个脚本，覆盖 I/O、通道、ROI、缩放、灰度、伽马、几何、仿射与融合。</p>
+          <div class="mini-stat"><span>核心数据</span><b>510 × 512 × 3</b></div>
+          <div class="mini-stat"><span>伽马档位</span><b>0.2 / 0.4 / 1 / 2 / 4</b></div>
+          <div class="mini-stat"><span>教材章节</span><b>第 2 章</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="01-pixels.html">01 像素、颜色与几何</a>
+          <a href="02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="05-detection.html">05 框、掩码与实时性</a>
+          <a href="06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="../index.html">总览</a>
+          <a href="../atlas.html">算法索引</a>
+          <a href="../about.html">关于与参考</a>
+          <a href="../index.html#pipeline">视觉流水线</a>
+          <a href="../index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/shared.js"></script>
+  <script src="../assets/js/lab1.js"></script>
+</body>
+</html>

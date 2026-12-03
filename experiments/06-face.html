@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>06 / 从 Haar 到 FaceNet — 视觉档案</title>
+  <meta name="description" content="计算机视觉上机六：HOG + SVM 车辆检测、Viola-Jones 级联人脸检测、MTCNN + FaceNet 身份识别、RetinaFace 人脸检测与五点关键点。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body class="body-lab ch-06" data-root="../">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>EXPERIMENT 06 / 06</span>
+      </div>
+      <div class="topbar-group">
+        <span>RECOGNITION / FACE</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="../index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="../index.html">总览</a>
+        <a class="nav-link" href="01-pixels.html" aria-current="location">实验档案</a>
+        <a class="nav-link" href="../atlas.html">算法索引</a>
+        <a class="nav-link" href="../about.html">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="../index.html">总览 <span>00</span></a>
+    <a href="01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="../atlas.html">算法索引 <span>33</span></a>
+    <a href="../about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="chapter-hero" data-no="06">
+      <div class="wrap">
+        <div class="chapter-hero-grid">
+          <div>
+            <div class="chapter-kicker">
+              <span class="chapter-dot" aria-hidden="true"></span>
+              <span class="eyebrow">EXPERIMENT 06 / 06 · 2026.11</span>
+            </div>
+            <h1 class="chapter-title">从 Haar<br><span class="stroke">到 FaceNet</span></h1>
+            <p class="chapter-deck">
+              这一页有两个问题：画面里有没有人脸？这两张脸是不是同一个人？
+              前者是检测，后者是识别。从积分图、AdaBoost 与级联分类器，
+              到 MTCNN、FaceNet 嵌入与 RetinaFace 五点关键点，
+              手工特征与深度模型在这里完成交接。
+            </p>
+            <div class="chapter-tags">
+              <span class="tag">HOG + SVM</span>
+              <span class="tag">VIOLA-JONES</span>
+              <span class="tag">MTCNN</span>
+              <span class="tag">FACENET</span>
+              <span class="tag">RETINAFACE</span>
+            </div>
+          </div>
+          <dl class="chapter-meta">
+            <div class="chapter-meta-row"><dt>对应章节</dt><dd><b>第 6 章</b> · 识别</dd></div>
+            <div class="chapter-meta-row"><dt>实验环境</dt><dd>Python 3.13 · OpenCV · scikit-learn · TensorFlow 2.21 · PyTorch（CPU）</dd></div>
+            <div class="chapter-meta-row"><dt>实验内容</dt><dd>HOG + SVM · Viola-Jones · MTCNN + FaceNet · RetinaFace</dd></div>
+            <div class="chapter-meta-row"><dt>核心读数</dt><dd><b>98.87%</b> 车辆分类 / <b>0.7729</b> 同一人距离</dd></div>
+          </dl>
+        </div>
+
+        <figure class="chapter-cover">
+          <img src="../assets/img/lab6-retina.webp" alt="RetinaFace 在人群照片中检测人脸并标出五点关键点">
+        </figure>
+        <div class="cover-caption">
+          <span><b>FIG. 01</b> &nbsp; RetinaFace：框、置信度与五点关键点，一次前向完成</span>
+          <span>SOURCE: RETINAFACE / MOBILE0.25 / CPU</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap lab-layout">
+      <main class="lab-main">
+
+        <section class="lab-section" id="question">
+          <div class="section-label">01 / 问题</div>
+          <h2>检测“有没有”，<br>识别“是不是”</h2>
+          <p class="lede">
+            识别不是一个单一任务。教材把它拆成三个关键要素：
+            <strong>视觉单元</strong>（识别什么粒度）、<strong>语义空间</strong>（答案长什么样）、
+            <strong>决策方式</strong>（分类、度量还是结构化预测）。
+          </p>
+          <p>
+            人脸检测回答“人脸在哪里”，输出框、置信度，有时还有关键点；
+            人脸识别回答“这张脸是谁”，通常先把脸映射成一个嵌入向量，
+            再用距离判断是否属于同一身份。检测是识别的前置步骤，
+            但它们的输出、损失与评估方式完全不同。
+          </p>
+
+          <div class="kpis">
+            <div class="kpi"><span class="kpi-value">98.87<small>%</small></span><span class="kpi-label">HOG + SVM 车辆测试准确率</span></div>
+            <div class="kpi"><span class="kpi-value">24,976</span><span class="kpi-label">Viola-Jones Haar-like 特征</span></div>
+            <div class="kpi"><span class="kpi-value">16,422<small>→526</small></span><span class="kpi-label">三级联候选框 / Solvay</span></div>
+            <div class="kpi"><span class="kpi-value">0.7729</span><span class="kpi-label">同一人 FaceNet 距离</span></div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>要素</th><th>问题</th><th>这次实验里的例子</th></tr></thead>
+              <tbody>
+                <tr><td>视觉单元</td><td>识别的对象是什么粒度？</td><td>整张图（车辆/非车辆）、区域（人脸框）、实例（同一人）</td></tr>
+                <tr><td>语义空间</td><td>答案是什么形式？</td><td>二分类、框 + 置信度、160 维嵌入向量</td></tr>
+                <tr><td>决策方式</td><td>怎么从特征得到答案？</td><td>SVM 分类、级联阈值、距离阈值</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="lab-section" id="hog">
+          <div class="section-label">02 / 手工特征</div>
+          <h2>HOG + SVM：<br>先描述梯度，再划线</h2>
+          <p>
+            HOG 把 64×64 的窗口切成 8×8 的 cell，统计 9 个方向上的梯度直方图，
+            再把 2×2 个 cell 组成 block 做归一化。最终得到一个
+            <strong>11,988 维</strong>特征向量。它不关心颜色，只关心局部边缘的方向分布。
+          </p>
+          <p>
+            接着用 LinearSVC 在这个特征空间里找一条分界线。
+            实验使用了 1,759 张车辆与 1,794 张非车辆样本，训练只用 0.95 秒，
+            测试准确率 98.87%。这就是传统“特征工程 + 浅层分类器”的典型组合。
+          </p>
+
+          <div class="figure-grid">
+            <figure class="figure">
+              <img src="../assets/img/lab6-hog.webp" alt="车辆与非车辆图像的颜色通道和 HOG 特征对比">
+              <figcaption><b>FIG. 02</b> 车辆与非车辆的颜色通道 / HOG。HOG 把局部边缘方向变成可分类的向量。</figcaption>
+            </figure>
+            <figure class="figure">
+              <img src="../assets/img/lab6-sliding.webp" alt="滑动窗口在道路图像上生成大量候选框">
+              <figcaption><b>FIG. 03</b> 滑动窗口：同一张图在多个尺度上扫描，产生大量候选框，再用分类器筛选。</figcaption>
+            </figure>
+          </div>
+
+          <figure class="figure">
+            <img src="../assets/img/lab6-heatmap.webp" alt="车辆检测框与热力图">
+            <figcaption><b>FIG. 04</b> 检测框与热力图。热力图把重叠的窗口响应累积起来，阈值化后再合并成最终框。</figcaption>
+          </figure>
+
+          <aside class="callout">
+            <span class="callout-label">手工特征的价值</span>
+            <p>HOG 不需要 GPU，不需要大数据，训练只需 0.95 秒。它的可解释性也很强：哪个方向的边缘多，特征就往哪里走。深度模型更强，但传统方法仍然是理解“特征”这件事的最好入口。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="viola">
+          <div class="section-label">03 / 级联</div>
+          <h2>Viola-Jones：<br>用很少的计算，拒绝大多数背景</h2>
+          <p>
+            2001 年的 Viola-Jones 用三个想法把人脸检测做到了实时：
+            Haar-like 特征、积分图、AdaBoost + 级联。积分图让任意矩形区域的像素和
+            在 O(1) 时间内算完；AdaBoost 从 24,976 个特征里挑出少量弱分类器组成强分类器；
+            级联则让“明显不是脸”的窗口在前几级就被拒绝。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 01</span>
+                <h3>三级联候选框</h3>
+              </div>
+              <p class="demo-note">点选级联层级，查看 Solvay 会议照片上候选框如何从 16,422 降到 526。</p>
+            </div>
+            <div class="demo-body">
+              <div class="demo-grid demo-grid--side">
+                <div class="canvas-panel">
+                  <span class="canvas-label">VIOLA-JONES / CASCADE</span>
+                  <img id="vjImage" src="../assets/img/lab6-vj1.webp" alt="Viola-Jones 级联候选框" style="width:100%;height:auto;transition:opacity .25s">
+                </div>
+                <div class="demo-side">
+                  <div class="chip-row" role="group" aria-label="选择级联层级">
+                    <button class="chip is-active" data-vj="0" type="button">第一级</button>
+                    <button class="chip" data-vj="1" type="button">第二级</button>
+                    <button class="chip" data-vj="2" type="button">第三级</button>
+                  </div>
+                  <h4>候选框数量</h4>
+                  <p class="mono" id="vjCount" style="font-size:28px;color:var(--chapter);line-height:1.2">16,422</p>
+                  <p id="vjNote">第一级 2 个弱分类器：几乎不拒绝，保留大量候选。</p>
+                  <h4>级联的代价</h4>
+                  <p>前几级必须非常快、召回率高；越往后分类器越复杂，但候选已经很少。整体速度来自“平均只看很少几级”。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>项目</th><th>数值</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td>正样本 / 背景</td><td>37,921 / 715</td><td>Yearbook 人脸 + Stanford 背景</td></tr>
+                <tr><td>Haar-like 特征</td><td>24,976</td><td>积分图加速矩形和</td></tr>
+                <tr><td>三级弱分类器</td><td>2 / 10 / 25</td><td>AdaBoost 逐级选择</td></tr>
+                <tr><td>Solvay 候选</td><td>16,422 → 1,329 → 526</td><td>逐级拒绝，整体约减少 96.8%</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="lab-section" id="facenet">
+          <div class="section-label">04 / 度量学习</div>
+          <h2>FaceNet：把人脸<br>映射成一个向量</h2>
+          <p>
+            FaceNet 不直接输出“是谁”，而是把每张脸映射到一个 128/512 维的嵌入空间。
+            同一个人的向量彼此靠近，不同人的向量彼此远离。训练用三元组损失
+            （anchor、positive、negative）来拉开类间距离、压缩类内距离。
+          </p>
+          <p>
+            识别时只需计算两个向量的欧氏距离，再与阈值比较。
+            实验里，同一人的距离是 <strong>0.7729</strong>，
+            不同人的距离是 <strong>1.3584 / 1.4369</strong>。
+            把阈值放在 1.0 左右，三组样本都能分对。
+          </p>
+
+          <figure class="figure">
+            <img src="../assets/img/lab6-facenet.webp" alt="MTCNN 从合照中裁剪出的三张人脸">
+            <figcaption><b>FIG. 05</b> MTCNN 先检测并裁剪出三张 160×160 人脸，再由 FaceNet 提取嵌入、计算距离。</figcaption>
+          </figure>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 02</span>
+                <h3>身份判定阈值</h3>
+              </div>
+              <p class="demo-note">拖动阈值，观察三组真实距离如何被判定为“同一人 / 不同人”。</p>
+            </div>
+            <div class="demo-body">
+              <div class="control-row"><span>DISTANCE THRESHOLD</span><output id="faceThresholdValue">1.00</output></div>
+              <input id="faceThreshold" type="range" min="0.6" max="1.5" step="0.01" value="1" aria-label="FaceNet 距离阈值">
+              <div class="gauge">
+                <div class="gauge-row" data-distance="0.7729" data-kind="same">
+                  <span>同一人 / A—A</span>
+                  <div class="gauge-track"><span class="gauge-fill"></span><span class="gauge-mark"></span></div>
+                  <span class="gauge-read"><b>0.7729</b><em class="gauge-verdict">同一人</em></span>
+                </div>
+                <div class="gauge-row" data-distance="1.3584" data-kind="diff">
+                  <span>不同人 / A—B</span>
+                  <div class="gauge-track"><span class="gauge-fill"></span><span class="gauge-mark"></span></div>
+                  <span class="gauge-read"><b>1.3584</b><em class="gauge-verdict">不同人</em></span>
+                </div>
+                <div class="gauge-row" data-distance="1.4369" data-kind="diff">
+                  <span>不同人 / A—C</span>
+                  <div class="gauge-track"><span class="gauge-fill"></span><span class="gauge-mark"></span></div>
+                  <span class="gauge-read"><b>1.4369</b><em class="gauge-verdict">不同人</em></span>
+                </div>
+              </div>
+              <p id="faceSummary" class="mono" style="margin-top:12px;font-size:10px;color:var(--muted)">判定正确 <b>3 / 3</b> · 阈值 1.00 · 距离越小越像</p>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head"><span>06_facenet_distance.py</span><span>EMBEDDING / DISTANCE</span></div>
+            <pre><span class="c"># MTCNN 检测并裁剪人脸</span>
+faces = mtcnn.detect(img)
+crops = [crop_160x160(img, box) <span class="k">for</span> box <span class="k">in</span> faces]
+
+<span class="c"># FaceNet 提取嵌入</span>
+emb = facenet.predict(np.stack(crops))      <span class="c"># (3, 128)</span>
+
+<span class="c"># 欧氏距离 + 阈值</span>
+d = np.linalg.norm(emb[0] - emb[1])
+same = d &lt; 1.0</pre>
+          </div>
+        </section>
+
+        <section class="lab-section" id="retinaface">
+          <div class="section-label">05 / 单阶段</div>
+          <h2>RetinaFace：<br>一次前向，给出框与五点</h2>
+          <p>
+            RetinaFace 是单阶段人脸检测器：MobileNet-0.25 作为骨干，FPN 融合多尺度特征，
+            SSH 模块扩大感受野，最后同时输出人脸框、置信度与五点关键点
+            （左眼、右眼、鼻尖、左嘴角、右嘴角）。实验里 300 个参数张量全部匹配，
+            CPU 单次前向约 0.028—0.049 秒。
+          </p>
+
+          <div class="compare" data-compare style="--pos:50%">
+            <img src="../assets/img/lab6-retina-input.webp" alt="RetinaFace 输入人群照片">
+            <div class="compare-top"><img src="../assets/img/lab6-retina.webp" alt="RetinaFace 检测结果"></div>
+            <span class="compare-handle" aria-hidden="true"></span>
+            <input type="range" min="0" max="100" value="50" aria-label="对比 RetinaFace 输入与检测结果">
+            <span class="compare-tag left">RETINAFACE</span>
+            <span class="compare-tag right">INPUT</span>
+          </div>
+          <div class="compare-caption"><span>拖动对比</span><span>框 + 置信度 + 五点关键点 / MobileNet-0.25</span></div>
+
+          <aside class="callout">
+            <span class="callout-label">检测与识别，别混在一起</span>
+            <p>RetinaFace 的输出是“人脸在哪里、关键点在哪”，不是“这是谁”。要回答身份，还需要把裁剪出的人脸送入 FaceNet 之类的识别模型。两个阶段可以串联，但评估指标不同：检测看框与关键点，识别看距离与准确率。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="takeaway">
+          <div class="section-label">06 / 复盘</div>
+          <h2>我学到的</h2>
+          <ul class="bullets">
+            <li><strong>检测和识别是两种任务。</strong> 检测输出位置与置信度，识别输出身份或嵌入；把它们混成一个“准确率”会掩盖问题。</li>
+            <li><strong>级联是一种工程智慧。</strong> 用很便宜的判断拒绝大多数背景，把昂贵计算留给少量候选。</li>
+            <li><strong>嵌入空间让“识别”变成“距离”。</strong> FaceNet 不直接分类身份，而是学习一个可度量的空间；阈值决定取舍。</li>
+            <li><strong>关键点让检测更细。</strong> 框只告诉你在哪，五点关键点还能支持对齐、姿态与表情分析。</li>
+            <li><strong>手工特征与深度模型不是替代关系。</strong> HOG 与 Haar 仍然适合轻量、可解释、无 GPU 的场景；深度模型适合复杂外观与大数据。</li>
+          </ul>
+          <aside class="callout callout--dark">
+            <span class="callout-label">一句话带走</span>
+            <p>人脸检测是在图里找“脸”，人脸识别是在向量空间里找“同一个人”；两者之间，隔着一个叫“表示”的问题。</p>
+          </aside>
+        </section>
+
+      </main>
+
+      <aside class="lab-aside">
+        <nav class="lab-nav" aria-label="本页目录">
+          <a href="#question"><span>01</span> 检测与识别</a>
+          <a href="#hog"><span>02</span> HOG + SVM</a>
+          <a href="#viola"><span>03</span> Viola-Jones</a>
+          <a href="#facenet"><span>04</span> FaceNet</a>
+          <a href="#retinaface"><span>05</span> RetinaFace</a>
+          <a href="#takeaway"><span>06</span> 我学到的</a>
+        </nav>
+        <div class="aside-card">
+          <span class="label">实验读数</span>
+          <p>从积分图到 128 维嵌入，人脸从“像素块”变成“可比较的向量”。</p>
+          <div class="mini-stat"><span>HOG 特征</span><b>11,988 维</b></div>
+          <div class="mini-stat"><span>三级联候选</span><b>16,422 → 526</b></div>
+          <div class="mini-stat"><span>教材章节</span><b>第 6 章</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="01-pixels.html">01 像素、颜色与几何</a>
+          <a href="02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="05-detection.html">05 框、掩码与实时性</a>
+          <a href="06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="../index.html">总览</a>
+          <a href="../atlas.html">算法索引</a>
+          <a href="../about.html">关于与参考</a>
+          <a href="../index.html#pipeline">视觉流水线</a>
+          <a href="../index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/shared.js"></script>
+  <script src="../assets/js/lab6.js"></script>
+</body>
+</html>

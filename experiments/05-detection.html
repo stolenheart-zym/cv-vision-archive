@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>05 / 框、掩码与实时性 — 视觉档案</title>
+  <meta name="description" content="计算机视觉上机五：Faster R-CNN、Mask R-CNN、YOLO v3 目标检测，边界框、Anchor、IoU、NMS、实例分割与训练边界。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body class="body-lab ch-05" data-root="../">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>EXPERIMENT 05 / 06</span>
+      </div>
+      <div class="topbar-group">
+        <span>DETECTION / BOX + MASK</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="../index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="../index.html">总览</a>
+        <a class="nav-link" href="01-pixels.html" aria-current="location">实验档案</a>
+        <a class="nav-link" href="../atlas.html">算法索引</a>
+        <a class="nav-link" href="../about.html">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="../index.html">总览 <span>00</span></a>
+    <a href="01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="../atlas.html">算法索引 <span>33</span></a>
+    <a href="../about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="chapter-hero" data-no="05">
+      <div class="wrap">
+        <div class="chapter-hero-grid">
+          <div>
+            <div class="chapter-kicker">
+              <span class="chapter-dot" aria-hidden="true"></span>
+              <span class="eyebrow">EXPERIMENT 05 / 06 · 2026.11</span>
+            </div>
+            <h1 class="chapter-title">框、掩码<br><span class="stroke">与实时性</span></h1>
+            <p class="chapter-deck">
+              检测要同时回答两个问题：这是什么，它在哪里。
+              这一页从边界框和 Anchor 开始，经过两阶段的 Faster R-CNN、
+              带掩码的 Mask R-CNN，走到单阶段的 YOLO v3。
+              精度与速度，在这里第一次正面拉扯。
+            </p>
+            <div class="chapter-tags">
+              <span class="tag">FASTER R-CNN</span>
+              <span class="tag">MASK R-CNN</span>
+              <span class="tag">YOLO v3</span>
+              <span class="tag">ANCHOR</span>
+              <span class="tag">NMS</span>
+            </div>
+          </div>
+          <dl class="chapter-meta">
+            <div class="chapter-meta-row"><dt>对应章节</dt><dd><b>第 5 章</b> · 目标检测</dd></div>
+            <div class="chapter-meta-row"><dt>实验环境</dt><dd>Windows 11 · CPU · 三个独立 Python 3.10 环境 · PyTorch / TensorFlow</dd></div>
+            <div class="chapter-meta-row"><dt>实验内容</dt><dd>Faster R-CNN · Mask R-CNN · YOLO v3 · 一 batch 训练闭环</dd></div>
+            <div class="chapter-meta-row"><dt>核心读数</dt><dd><b>11 / 19</b> 检测框 · <b>33</b> 个实例掩码 · <b>3</b> 个 YOLO 检测</dd></div>
+          </dl>
+        </div>
+
+        <figure class="chapter-cover">
+          <img src="../assets/img/lab5-mask.webp" alt="Mask R-CNN 对长颈鹿、斑马与牛的实例分割结果">
+        </figure>
+        <div class="cover-caption">
+          <span><b>FIG. 01</b> &nbsp; 检测给出框，实例分割再给出每个个体的像素掩码</span>
+          <span>SOURCE: MASK R-CNN / SAMPLE PREDICTION</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap lab-layout">
+      <main class="lab-main">
+
+        <section class="lab-section" id="question">
+          <div class="section-label">01 / 问题</div>
+          <h2>先找到，再说明<br>它是什么</h2>
+          <p class="lede">
+            目标检测的输出不是一个标签，而是一组三元组：
+            <strong>边界框、类别、置信度</strong>。一张图里可能有多个目标，
+            每个目标都要单独定位、单独分类。
+          </p>
+          <p>
+            框有两种常见写法：<code>xyxy</code> 是左上角与右下角，
+            <code>xywh</code> 是中心点与宽高。它们可以互相转换，
+            但一旦在数据加载、模型输出、可视化之间搞混，框就会整体偏移。
+            Anchor 则是另一种“先验”：在特征图的每个位置预先放几种大小与长宽比的框，
+            让模型判断“这里有没有目标、需要偏移多少”。
+          </p>
+
+          <div class="kpis">
+            <div class="kpi"><span class="kpi-value">3</span><span class="kpi-label">检测器 / Faster · Mask · YOLO</span></div>
+            <div class="kpi"><span class="kpi-value">19</span><span class="kpi-label">Faster R-CNN 最多检测框 / 单图</span></div>
+            <div class="kpi"><span class="kpi-value">33</span><span class="kpi-label">Mask R-CNN 最多实例 / 单图</span></div>
+            <div class="kpi"><span class="kpi-value">0</span><span class="kpi-label">独立验证集 mAP / 本次未计算</span></div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head"><span>05_box_formats.py</span><span>BOX / ANCHOR / NMS</span></div>
+            <pre><span class="c"># xyxy: 左上角 + 右下角</span>
+x1, y1, x2, y2 = box_xyxy
+<span class="c"># xywh: 中心点 + 宽高</span>
+cx, cy, w, h = box_xywh
+x1, y1 = cx - w / 2, cy - h / 2
+x2, y2 = cx + w / 2, cy + h / 2
+
+<span class="c"># 检测后处理：按分数排序，再做 NMS</span>
+keep = nms(boxes, scores, iou_threshold=0.5)
+boxes, scores, labels = boxes[keep], scores[keep], labels[keep]</pre>
+          </div>
+        </section>
+
+        <section class="lab-section" id="family">
+          <div class="section-label">02 / 家族</div>
+          <h2>两阶段与单阶段，<br>两种权衡</h2>
+          <p>
+            Faster R-CNN 是两阶段：RPN 先提出候选区域，再对每个候选做 RoIAlign、
+            分类与框回归。它把“哪里可能有目标”和“这个目标是什么”拆成两步，
+            通常更准，但更慢。Mask R-CNN 在 Faster 的基础上加了一条 mask 分支，
+            把检测升级成实例分割。
+          </p>
+          <p>
+            YOLO 是单阶段：把图划分成网格，每个网格直接预测框、置信度与类别，
+            一次前向就得到结果。它牺牲了一部分小目标与密集场景的精度，
+            换来了实时性。YOLO v3 用 Darknet-53、多尺度预测与 Anchor，
+            在速度与精度之间取得更好的平衡。
+          </p>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>模型</th><th>核心结构</th><th>输出</th><th>特点</th></tr></thead>
+              <tbody>
+                <tr><td>Faster R-CNN</td><td>ResNet-50 + FPN + RPN + RoIAlign</td><td>框 + 类别 + 分数</td><td>两阶段，精度优先</td></tr>
+                <tr><td>Mask R-CNN</td><td>Faster + mask 分支</td><td>框 + 类别 + 实例掩码</td><td>实例级分割，可区分同类个体</td></tr>
+                <tr><td>YOLO v3</td><td>Darknet-53 + 多尺度 + Anchor</td><td>框 + 类别 + 分数</td><td>单阶段，速度快</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="callout">
+            <span class="callout-label">语义分割 vs 实例分割</span>
+            <p>语义分割只关心“这个像素是长颈鹿”，不区分是哪一只；实例分割要区分“长颈鹿 A”和“长颈鹿 B”。Mask R-CNN 的输出里，每个实例都有自己的框和掩码。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="results">
+          <div class="section-label">03 / 结果</div>
+          <h2>真实输出：<br>框、掩码与置信度</h2>
+          <p>
+            下面的结果来自课程实验的实际推理。拖动分割线，可以对比输入与检测输出。
+            Mask R-CNN 的结果本身就是叠加图，所以只展示最终掩码。
+          </p>
+
+          <div class="tabs" data-tabs>
+            <div class="tab-list" role="tablist" aria-label="检测模型结果">
+              <button class="tab is-active" data-tab="yolo" type="button" role="tab" aria-selected="true">YOLO v3</button>
+              <button class="tab" data-tab="faster" type="button" role="tab" aria-selected="false">Faster R-CNN</button>
+              <button class="tab" data-tab="mask" type="button" role="tab" aria-selected="false">Mask R-CNN</button>
+            </div>
+
+            <div class="tab-panel is-active" data-panel="yolo">
+              <div class="compare" data-compare style="--pos:50%">
+                <img src="../assets/img/lab5-yolo-input.webp" alt="YOLO v3 输入：狗、自行车与卡车">
+                <div class="compare-top"><img src="../assets/img/lab5-yolo.webp" alt="YOLO v3 检测结果"></div>
+                <span class="compare-handle" aria-hidden="true"></span>
+                <input type="range" min="0" max="100" value="50" aria-label="对比 YOLO 输入与检测结果">
+                <span class="compare-tag left">YOLO v3</span>
+                <span class="compare-tag right">INPUT</span>
+              </div>
+              <div class="compare-caption"><span>拖动对比</span><span>bicycle 0.9937 / truck 0.8835 / dog 0.9996</span></div>
+            </div>
+
+            <div class="tab-panel" data-panel="faster" hidden>
+              <div class="compare" data-compare style="--pos:50%">
+                <img src="../assets/img/lab5-faster-input.webp" alt="Faster R-CNN 输入：厨房场景">
+                <div class="compare-top"><img src="../assets/img/lab5-faster.webp" alt="Faster R-CNN 检测结果"></div>
+                <span class="compare-handle" aria-hidden="true"></span>
+                <input type="range" min="0" max="100" value="50" aria-label="对比 Faster R-CNN 输入与检测结果">
+                <span class="compare-tag left">FASTER R-CNN</span>
+                <span class="compare-tag right">INPUT</span>
+              </div>
+              <div class="compare-caption"><span>拖拽对比</span><span>阈值 0.7 / 19 个检测框 / COCO val2017</span></div>
+            </div>
+
+            <div class="tab-panel" data-panel="mask" hidden>
+              <figure class="figure">
+                <img src="../assets/img/lab5-mask.webp" alt="Mask R-CNN 实例分割结果">
+                <figcaption><b>FIG. 02</b> 长颈鹿、斑马、牛的实例掩码。每只动物都有独立的框、类别与像素掩码。</figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>实验</th><th>输入 / 结果</th><th>关键读数</th><th>边界</th></tr></thead>
+              <tbody>
+                <tr><td>Faster R-CNN</td><td>两张 COCO val2017 图像</td><td>11 / 19 个框；阈值 0.7</td><td>一 batch loss 5.965842，参数最大变化 0.009078</td></tr>
+                <tr><td>Mask R-CNN</td><td>三张示例图</td><td>33 / 4 / 9 个实例</td><td>Shapes 最小训练，val mask loss 2.0044</td></tr>
+                <tr><td>YOLO v3</td><td>dog-cycle-car.png</td><td>bicycle .9937 / truck .8835 / dog .9996</td><td>随机数据与 CVAT 单图各一 batch</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="lab-section" id="iou">
+          <div class="section-label">04 / 后处理</div>
+          <h2>IoU 与 NMS：<br>把重复的框压下去</h2>
+          <p>
+            检测器会在同一个目标周围给出很多框。IoU 衡量两个框的重合程度：
+            交集面积除以并集面积，取值 0—1。NMS（非极大值抑制）按分数从高到低处理，
+            如果后面的框与已保留的框 IoU 超过阈值，就把它抑制掉。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 01</span>
+                <h3>IoU / NMS 试验台</h3>
+              </div>
+              <p class="demo-note">拖动 B 框与 NMS 阈值，观察交集、IoU 与“保留/抑制”的判定。</p>
+            </div>
+            <div class="demo-body">
+              <div class="demo-grid demo-grid--side">
+                <div class="canvas-panel">
+                  <span class="canvas-label">IOU / NMS</span>
+                  <canvas id="iouCanvas" width="560" height="340" aria-label="IoU 与 NMS 示意图"></canvas>
+                </div>
+                <div class="demo-side">
+                  <div class="control-row"><span>B 框水平偏移</span><output id="iouOffsetValue">40 px</output></div>
+                  <input id="iouOffset" type="range" min="0" max="190" step="1" value="40" aria-label="B 框水平偏移">
+                  <div class="control-row"><span>NMS 阈值</span><output id="nmsThresholdValue">0.50</output></div>
+                  <input id="nmsThreshold" type="range" min="0.1" max="0.9" step="0.01" value="0.5" aria-label="NMS 阈值">
+                  <h4>IoU</h4>
+                  <p class="mono" id="iouValue" style="font-size:26px;color:var(--accent);line-height:1.2">0.000</p>
+                  <p id="iouVerdict" style="color:var(--chapter)">IoU &gt; 阈值：抑制 B，保留 A</p>
+                  <h4>为什么需要 NMS？</h4>
+                  <p>没有 NMS，同一个目标会被重复计数。阈值太高会留下重复框，阈值太低会误删相邻目标。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lab-section" id="boundary">
+          <div class="section-label">05 / 边界</div>
+          <h2>这些结果能说明什么，<br>不能说明什么</h2>
+          <p>
+            这次实验的重点是“跑通完整链路”，不是“刷高 mAP”。
+            Faster R-CNN 与 YOLO v3 的训练都只做了 <strong>一个 batch</strong> 的最小闭环：
+            前向、损失、反向传播、参数更新、保存与重载。
+            它能证明代码路径是通的，不能证明模型收敛，也不能证明检测精度提高。
+          </p>
+          <p>
+            YOLO v3 的 CVAT 数据是项目自带图片制作的单图演示标注，
+            用于验证数据读取、Letterbox、bbox 同步与训练链路，
+            不是原始 CVAT 数据集，也不代表真实场景效果。
+          </p>
+          <div class="callout">
+            <span class="callout-label">评价指标缺位</span>
+            <p>本次没有计算独立验证集上的 mAP、precision、recall。一个 batch 的 loss 与参数变化不能替代这些指标。要比较模型，必须在固定数据划分上跑完整评估。</p>
+          </div>
+        </section>
+
+        <section class="lab-section" id="takeaway">
+          <div class="section-label">06 / 复盘</div>
+          <h2>我学到的</h2>
+          <ul class="bullets">
+            <li><strong>检测是“定位 + 分类”的联合任务。</strong> 框、类别、分数三者缺一不可，后处理也会改变最终结果。</li>
+            <li><strong>Anchor 是先验，不是答案。</strong> 它把“可能的目标大小与形状”编码进网络，减少了从零开始回归的难度。</li>
+            <li><strong>两阶段与单阶段是权衡，不是优劣。</strong> 精度、速度、部署成本，必须放在同一个任务语境里比较。</li>
+            <li><strong>NMS 不是越小越好。</strong> 阈值决定“去重”与“误删”的平衡，密集场景尤其敏感。</li>
+            <li><strong>能跑通不等于有效。</strong> 一 batch 训练只能验证链路；没有 mAP，就不能谈模型好坏。</li>
+          </ul>
+          <aside class="callout callout--dark">
+            <span class="callout-label">一句话带走</span>
+            <p>检测模型输出的不是“真相”，而是一组带分数的假设；NMS 和评估指标，决定了我们最终相信哪些假设。</p>
+          </aside>
+        </section>
+
+      </main>
+
+      <aside class="lab-aside">
+        <nav class="lab-nav" aria-label="本页目录">
+          <a href="#question"><span>01</span> 检测问题</a>
+          <a href="#family"><span>02</span> 两阶段与单阶段</a>
+          <a href="#results"><span>03</span> 真实输出</a>
+          <a href="#iou"><span>04</span> IoU 与 NMS</a>
+          <a href="#boundary"><span>05</span> 结果边界</a>
+          <a href="#takeaway"><span>06</span> 我学到的</a>
+        </nav>
+        <div class="aside-card">
+          <span class="label">实验读数</span>
+          <p>三个检测器，三种输出粒度；这一页最想强调的是“边界”。</p>
+          <div class="mini-stat"><span>Faster 最多框</span><b>19</b></div>
+          <div class="mini-stat"><span>Mask 最多实例</span><b>33</b></div>
+          <div class="mini-stat"><span>教材章节</span><b>第 5 章</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="01-pixels.html">01 像素、颜色与几何</a>
+          <a href="02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="05-detection.html">05 框、掩码与实时性</a>
+          <a href="06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="../index.html">总览</a>
+          <a href="../atlas.html">算法索引</a>
+          <a href="../about.html">关于与参考</a>
+          <a href="../index.html#pipeline">视觉流水线</a>
+          <a href="../index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/shared.js"></script>
+  <script src="../assets/js/lab5.js"></script>
+</body>
+</html>

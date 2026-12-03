@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03 / LeNet 与手写数字 — 视觉档案</title>
+  <meta name="description" content="计算机视觉上机三：LeNet-5、MNIST 手写数字识别、卷积与池化、训练曲线、混淆矩阵、独立测试与模型容量对比。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body class="body-lab ch-03" data-root="../">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>EXPERIMENT 03 / 06</span>
+      </div>
+      <div class="topbar-group">
+        <span>CLASSIFICATION / CNN</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="../index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="../index.html">总览</a>
+        <a class="nav-link" href="01-pixels.html" aria-current="location">实验档案</a>
+        <a class="nav-link" href="../atlas.html">算法索引</a>
+        <a class="nav-link" href="../about.html">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="../index.html">总览 <span>00</span></a>
+    <a href="01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="../atlas.html">算法索引 <span>33</span></a>
+    <a href="../about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="chapter-hero" data-no="03">
+      <div class="wrap">
+        <div class="chapter-hero-grid">
+          <div>
+            <div class="chapter-kicker">
+              <span class="chapter-dot" aria-hidden="true"></span>
+              <span class="eyebrow">EXPERIMENT 03 / 06 · 2026.10</span>
+            </div>
+            <h1 class="chapter-title">LeNet 与<br><span class="stroke">手写数字</span></h1>
+            <p class="chapter-deck">
+              从这一页开始，特征不再由人手工设计。卷积核的数值从数据中学习，
+              池化压缩空间，softmax 把 10 个得分变成概率。
+              一个 28×28 的灰度图，最后被压成一句“这是 6”。
+            </p>
+            <div class="chapter-tags">
+              <span class="tag">TENSORFLOW 2.21</span>
+              <span class="tag">MNIST</span>
+              <span class="tag">LENET-5</span>
+              <span class="tag">SOFTMAX</span>
+              <span class="tag">CONFUSION MATRIX</span>
+            </div>
+          </div>
+          <dl class="chapter-meta">
+            <div class="chapter-meta-row"><dt>对应章节</dt><dd><b>第 3 章</b> · 图像分类</dd></div>
+            <div class="chapter-meta-row"><dt>实验环境</dt><dd>TensorFlow 2.21 / Keras 3.15 · CPU · MNIST 60,000 + 10,000</dd></div>
+            <div class="chapter-meta-row"><dt>实验内容</dt><dd>LeNet-5 · 训练 5 轮 · 混淆矩阵 · 网页识别 · 加深一层对比</dd></div>
+            <div class="chapter-meta-row"><dt>核心读数</dt><dd><b>98.48%</b> 独立测试准确率 / <b>61,706</b> 参数</dd></div>
+          </dl>
+        </div>
+
+        <figure class="chapter-cover">
+          <img src="../assets/img/lab3-predictions.webp" alt="LeNet 在 MNIST 测试集上的正确与错误预测对照">
+        </figure>
+        <div class="cover-caption">
+          <span><b>FIG. 01</b> &nbsp; 黑底白字，28×28。正确与错误的样本被放在同一张图里</span>
+          <span>SOURCE: RESULTS / PREDICTIONS</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap lab-layout">
+      <main class="lab-main">
+
+        <section class="lab-section" id="question">
+          <div class="section-label">01 / 问题</div>
+          <h2>分类，是给整张图<br>一个“最像”的答案</h2>
+          <p class="lede">
+            图像分类不回答“每个像素是什么”，只回答“整张图属于哪一类”。
+            对 MNIST 来说，输入是 28×28 的单通道灰度图，输出是 0—9 的十个概率。
+            模型的任务，是让正确类别的概率尽量大。
+          </p>
+          <p>
+            LeNet-5 是卷积神经网络最早的经典结构之一：两次“卷积 + 池化”，
+            再接三层全连接，最后 softmax。它只有 61,706 个参数，
+            却能在 MNIST 上做到 98% 以上。这个数字今天看起来不惊人，
+            但它把“手工设计特征”换成了“从数据里学特征”。
+          </p>
+
+          <div class="kpis">
+            <div class="kpi"><span class="kpi-value">61,706</span><span class="kpi-label">模型参数 / 原始 LeNet</span></div>
+            <div class="kpi"><span class="kpi-value">98.48<small>%</small></span><span class="kpi-label">独立测试准确率 / 10,000 张</span></div>
+            <div class="kpi"><span class="kpi-value">5</span><span class="kpi-label">训练轮数 / batch 32</span></div>
+            <div class="kpi"><span class="kpi-value">152</span><span class="kpi-label">测试集误判数 / 9848 正确</span></div>
+          </div>
+        </section>
+
+        <section class="lab-section" id="architecture">
+          <div class="section-label">02 / 结构</div>
+          <h2>一张图，如何穿过<br>八层网络</h2>
+          <p>
+            点击任意一层，查看它的输出形状、参数量与作用。
+            注意两个容易混的点：<code>same</code> 卷积保持空间尺寸，
+            <code>valid</code> 卷积会缩小；池化层没有可学习参数，
+            但它改变了特征的“分辨率”。
+          </p>
+
+          <div class="lenet" id="lenetDiagram" role="group" aria-label="LeNet 网络结构">
+            <button class="layer" data-layer="0" type="button"><span class="ly-name">INPUT</span><span class="ly-shape">28 × 28 × 1</span><span class="ly-bar"></span></button>
+            <button class="layer" data-layer="1" type="button"><span class="ly-name">C1 / CONV</span><span class="ly-shape">6 @ 28×28</span><span class="ly-bar"></span></button>
+            <button class="layer" data-layer="2" type="button"><span class="ly-name">S2 / POOL</span><span class="ly-shape">6 @ 14×14</span><span class="ly-bar"></span></button>
+            <button class="layer" data-layer="3" type="button"><span class="ly-name">C3 / CONV</span><span class="ly-shape">16 @ 10×10</span><span class="ly-bar"></span></button>
+            <button class="layer" data-layer="4" type="button"><span class="ly-name">S4 / POOL</span><span class="ly-shape">16 @ 5×5</span><span class="ly-bar"></span></button>
+            <button class="layer" data-layer="5" type="button"><span class="ly-name">F5 / FC</span><span class="ly-shape">120</span><span class="ly-bar"></span></button>
+            <button class="layer" data-layer="6" type="button"><span class="ly-name">F6 / FC</span><span class="ly-shape">84</span><span class="ly-bar"></span></button>
+            <button class="layer" data-layer="7" type="button"><span class="ly-name">OUTPUT</span><span class="ly-shape">10</span><span class="ly-bar"></span></button>
+          </div>
+          <div class="layer-info" id="layerInfo"></div>
+
+          <div class="demo" style="margin-top:22px">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 01</span>
+                <h3>特征图尺寸计算器</h3>
+              </div>
+              <p class="demo-note">输出尺寸 = ⌊(W − K + 2P) / S⌋ + 1。试试 same（28）与 valid（14→10）两组参数。</p>
+            </div>
+            <div class="demo-body">
+              <div class="num-grid">
+                <label class="num-field"><span>输入 W</span><input class="num-input" id="sizeW" type="number" value="28" min="1" max="128"></label>
+                <label class="num-field"><span>核 K</span><input class="num-input" id="sizeK" type="number" value="5" min="1" max="15"></label>
+                <label class="num-field"><span>填充 P</span><input class="num-input" id="sizeP" type="number" value="2" min="0" max="20"></label>
+                <label class="num-field"><span>步长 S</span><input class="num-input" id="sizeS" type="number" value="1" min="1" max="10"></label>
+              </div>
+              <div class="chip-row">
+                <button class="chip" data-preset="same" type="button">same: 28 → 28</button>
+                <button class="chip" data-preset="valid" type="button">valid: 14 → 10</button>
+              </div>
+              <div class="calc-output">
+                <span class="co-value" id="calcOut">28 × 28</span>
+                <span class="co-formula" id="calcFormula">⌊(28 − 5 + 2×2) / 1⌋ + 1 = 28</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head"><span>03_lenet_model.py</span><span>TENSORFLOW / KERAS</span></div>
+            <pre>model = Sequential([
+    Conv2D(6, 5, padding=<span class="s">"same"</span>, activation=<span class="s">"tanh"</span>, input_shape=(28, 28, 1)),
+    AveragePooling2D(),
+    Conv2D(16, 5, activation=<span class="s">"tanh"</span>),          <span class="c"># valid: 14 → 10</span>
+    AveragePooling2D(),
+    Flatten(),
+    Dense(120, activation=<span class="s">"tanh"</span>),
+    Dense(84, activation=<span class="s">"tanh"</span>),
+    Dense(10, activation=<span class="s">"softmax"</span>)
+])
+model.compile(optimizer=<span class="s">"adam"</span>,
+              loss=<span class="s">"sparse_categorical_crossentropy"</span>,
+              metrics=[<span class="s">"accuracy"</span>])</pre>
+          </div>
+        </section>
+
+        <section class="lab-section" id="training">
+          <div class="section-label">03 / 训练</div>
+          <h2>五轮之后，<br>它学到了什么？</h2>
+          <p>
+            训练 5 轮，训练准确率从 92.87% 升到 98.91%，损失从 0.234 降到 0.034。
+            第 1 到第 2 轮的提升最大，之后每轮增益递减：主要笔画特征在前两轮就学会了，
+            后面是在精修细节。独立测试集上的准确率是 98.48%。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 02</span>
+                <h3>训练轮次回放</h3>
+              </div>
+              <p class="demo-note">拖动轮次，查看训练准确率与损失。这里只有训练指标；独立测试成绩在下方单独报告。</p>
+            </div>
+            <div class="demo-body">
+              <div class="canvas-panel" style="background:var(--surface);border-color:var(--line)">
+                <canvas id="trainChart" width="720" height="280" aria-label="LeNet 训练准确率与损失曲线"></canvas>
+              </div>
+              <div class="control-row" style="margin-top:14px">
+                <span>EPOCH / 轮次</span>
+                <output id="epochValue">05</output>
+              </div>
+              <input id="epochInput" type="range" min="1" max="5" step="1" value="5" aria-label="选择训练轮次">
+              <div class="demo-grid" style="margin-top:8px">
+                <div class="demo-side">
+                  <h4>训练准确率</h4>
+                  <p class="mono" style="font-size:18px;color:var(--accent)" id="epochAcc">98.91%</p>
+                </div>
+                <div class="demo-side">
+                  <h4>训练损失</h4>
+                  <p class="mono" style="font-size:18px;color:var(--chapter)" id="epochLoss">0.0340</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <figure class="figure">
+            <img src="../assets/img/lab3-curves.webp" alt="LeNet 训练准确率与损失曲线">
+            <figcaption><b>FIG. 02</b> 训练准确率与损失。曲线只画训练指标；Notebook 中的“验证集”取自训练集前 5,000 张，不能当作泛化成绩。</figcaption>
+          </figure>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>轮次</th><th>训练 loss</th><th>训练准确率</th><th>观察</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>0.2341</td><td>92.87%</td><td>主要笔画结构迅速建立</td></tr>
+                <tr><td>2</td><td>0.0853</td><td>97.43%</td><td>提升最大的一轮</td></tr>
+                <tr><td>3</td><td>0.0581</td><td>98.23%</td><td>增益开始递减</td></tr>
+                <tr><td>4</td><td>0.0432</td><td>98.68%</td><td>进入精修</td></tr>
+                <tr><td>5</td><td>0.0340</td><td>98.91%</td><td>独立测试 98.48%，loss 0.0493</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="callout">
+            <span class="callout-label">验证集陷阱</span>
+            <p>Notebook 里的“验证集”取的是训练集前 5,000 张，和训练数据重叠。模型训练时“见过”它们，所以 val 指标会偏高。真正可信的数字，只能来自从未参与训练的 10,000 张独立测试图。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="errors">
+          <div class="section-label">04 / 错误</div>
+          <h2>它错在哪里，<br>为什么错？</h2>
+          <p>
+            混淆矩阵里，最多的误判是 <strong>9 → 4（15 例）</strong>，其次是
+            9 → 5（7 例）与 7 → 2（7 例）。手写 9 是“上圈 + 下一竖”，
+            手写 4 的顶部也可能写成闭合的小圈；当 9 的圈又小又扁、起笔不闭合，
+            在 28×28 的低分辨率灰度图上，两者只剩几个像素的差异。
+            两次池化之后，这些差异进一步被抹平。
+          </p>
+
+          <div class="figure-grid">
+            <figure class="figure">
+              <img src="../assets/img/lab3-confusion.webp" alt="LeNet 在全部测试样本上的混淆矩阵">
+              <figcaption><b>FIG. 03</b> 对角线是正确分类；非对角线的亮点代表系统性混淆。9→4 是最明显的一组。</figcaption>
+            </figure>
+            <figure class="figure">
+              <img src="../assets/img/lab3-hand6.webp" alt="网页上传自己拍摄的手写数字 6 并识别成功">
+              <figcaption><b>FIG. 04</b> 自己拍摄的 6：网页先做对比度拉伸、二值化、裁剪、缩放与居中，再送入模型。这次识别置信度 99.32%。</figcaption>
+            </figure>
+          </div>
+
+          <p>
+            这也解释了“概率高不等于正确”：softmax 给出的是 10 个类别之间的相对置信度，
+            不是校准过的“我有多确定”。输入分布一旦偏离训练集（比如笔画太粗、背景有阴影），
+            模型仍可能给出一个很高的错误答案。
+          </p>
+
+          <aside class="callout">
+            <span class="callout-label">数据的分布，比模型更先决定结果</span>
+            <p>MNIST 是黑底白字、居中、28×28。自己拍的照片是白底黑字、带背景、数字不居中。网页识别前必须做反色、裁剪、缩放与居中——这不是“美化”，而是把输入拉回训练分布。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="extra">
+          <div class="section-label">05 / 选做</div>
+          <h2>加深一层，<br>一定更好吗？</h2>
+          <p>
+            在 S4 之后、展平之前增加一层 32 通道 3×3 卷积，其余条件完全一致。
+            参数量从 61,706 增加到 114,346，每轮训练时间从 5.2 s 增加到 6.5 s，
+            但独立测试准确率反而从 98.37% 降到 98.10%。
+          </p>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>指标</th><th>原始 LeNet-5</th><th>加深一层卷积</th><th>差异</th></tr></thead>
+              <tbody>
+                <tr><td>参数量</td><td>61,706</td><td><b>114,346</b></td><td>接近翻倍</td></tr>
+                <tr><td>每轮训练 / CPU</td><td>5.2 s</td><td>6.5 s</td><td>+25%</td></tr>
+                <tr><td>独立测试准确率</td><td>98.37%</td><td>98.10%</td><td>-0.27 pt</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            MNIST 对 LeNet 来说已经接近“饱和”：5 轮就能到 98% 以上，误判集中在
+            9/4 这类书写本身难分的样本，而不是模型容量不足。加深网络没有解决这些问题，
+            只增加了训练代价。结论不是“深网络不好”，而是：
+            <strong>网络容量要和任务复杂度、数据量、训练轮数匹配。</strong>
+          </p>
+        </section>
+
+        <section class="lab-section" id="takeaway">
+          <div class="section-label">06 / 复盘</div>
+          <h2>我学到的</h2>
+          <ul class="bullets">
+            <li><strong>卷积层学的是“局部模式”，池化层学的是“容忍小位移”。</strong> 两者配合，才让手写数字的笔画变化不至于毁掉分类。</li>
+            <li><strong>训练准确率高，不等于新图片识别正确。</strong> 泛化成绩必须来自独立测试集。</li>
+            <li><strong>验证集重叠是最隐蔽的错误之一。</strong> 它不会报错，只会让指标看起来更好。</li>
+            <li><strong>错误样本比总准确率更有信息量。</strong> 9→4 的 15 个例子，直接指出了低分辨率与书写风格的边界。</li>
+            <li><strong>模型不是越深越好。</strong> 任务简单时，多出来的容量可能只是在增加计算。</li>
+          </ul>
+          <aside class="callout callout--dark">
+            <span class="callout-label">一句话带走</span>
+            <p>分类网络输出的不是一个“答案”，而是一个分布；真正的可靠性，要从独立测试和错误分析里读出来。</p>
+          </aside>
+        </section>
+
+      </main>
+
+      <aside class="lab-aside">
+        <nav class="lab-nav" aria-label="本页目录">
+          <a href="#question"><span>01</span> 分类问题</a>
+          <a href="#architecture"><span>02</span> 八层结构</a>
+          <a href="#training"><span>03</span> 五轮训练</a>
+          <a href="#errors"><span>04</span> 错误分析</a>
+          <a href="#extra"><span>05</span> 加深对比</a>
+          <a href="#takeaway"><span>06</span> 我学到的</a>
+        </nav>
+        <div class="aside-card">
+          <span class="label">实验读数</span>
+          <p>一个只有 6 万参数的小网络，把“特征工程”交给了数据。</p>
+          <div class="mini-stat"><span>独立测试</span><b>98.48%</b></div>
+          <div class="mini-stat"><span>最多误判</span><b>9 → 4 / 15</b></div>
+          <div class="mini-stat"><span>教材章节</span><b>第 3 章</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="01-pixels.html">01 像素、颜色与几何</a>
+          <a href="02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="05-detection.html">05 框、掩码与实时性</a>
+          <a href="06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="../index.html">总览</a>
+          <a href="../atlas.html">算法索引</a>
+          <a href="../about.html">关于与参考</a>
+          <a href="../index.html#pipeline">视觉流水线</a>
+          <a href="../index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/shared.js"></script>
+  <script src="../assets/js/lab3.js"></script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>02 / 卷积、边缘与 SIFT — 视觉档案</title>
+  <meta name="description" content="计算机视觉上机二：二维卷积、均值/高斯/中值滤波、Roberts/Prewitt/Sobel/Laplacian 边缘检测、SIFT 特征匹配、RANSAC 与图像拼接。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body class="body-lab ch-02" data-root="../">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>EXPERIMENT 02 / 06</span>
+      </div>
+      <div class="topbar-group">
+        <span>FILTER / FEATURE / MATCH</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="../index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="../index.html">总览</a>
+        <a class="nav-link" href="01-pixels.html" aria-current="location">实验档案</a>
+        <a class="nav-link" href="../atlas.html">算法索引</a>
+        <a class="nav-link" href="../about.html">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="../index.html">总览 <span>00</span></a>
+    <a href="01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="../atlas.html">算法索引 <span>33</span></a>
+    <a href="../about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="chapter-hero" data-no="02">
+      <div class="wrap">
+        <div class="chapter-hero-grid">
+          <div>
+            <div class="chapter-kicker">
+              <span class="chapter-dot" aria-hidden="true"></span>
+              <span class="eyebrow">EXPERIMENT 02 / 06 · 2026.10</span>
+            </div>
+            <h1 class="chapter-title">卷积、边缘<br><span class="stroke">与 SIFT</span></h1>
+            <p class="chapter-deck">
+              这一页从一个小小的 3×3 核开始。它可以在局部做平均、求梯度、增强边缘；
+              再往后，SIFT 把“局部”扩展到尺度空间，用 128 个数字描述一个关键点。
+              最后，RANSAC 把错误匹配剔除，单应性把两张图拼成一张。
+            </p>
+            <div class="chapter-tags">
+              <span class="tag">CONVOLUTION</span>
+              <span class="tag">SOBEL / CANNY</span>
+              <span class="tag">SIFT</span>
+              <span class="tag">RANSAC</span>
+              <span class="tag">HOMOGRAPHY</span>
+            </div>
+          </div>
+          <dl class="chapter-meta">
+            <div class="chapter-meta-row"><dt>对应章节</dt><dd><b>第 2 章</b> · 基础知识 / 图像拼接实例</dd></div>
+            <div class="chapter-meta-row"><dt>实验环境</dt><dd>Python 3.13 · OpenCV 5.0 · NumPy · PythonSIFT</dd></div>
+            <div class="chapter-meta-row"><dt>实验内容</dt><dd>卷积 · 平滑 · 梯度 · SIFT · 匹配 · 单应性 · 拼接</dd></div>
+            <div class="chapter-meta-row"><dt>核心读数</dt><dd><b>1,113</b> 个 SIFT 关键点 / <b>85 → 59</b> 匹配内点</dd></div>
+          </dl>
+        </div>
+
+        <figure class="chapter-cover">
+          <img src="../assets/img/lab2-sift-keypoints.webp" alt="SIFT 在两张埃菲尔铁塔图像上提取关键点并进行暴力匹配">
+        </figure>
+        <div class="cover-caption">
+          <span><b>FIG. 01</b> &nbsp; 关键点不是“角点”那么简单：它们在尺度与方向上被重新定义</span>
+          <span>SOURCE: SIFT2 / KEYPOINTS + MATCHES</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap lab-layout">
+      <main class="lab-main">
+
+        <section class="lab-section" id="question">
+          <div class="section-label">01 / 问题</div>
+          <h2>只看一个邻域，<br>能看出什么？</h2>
+          <p class="lede">
+            卷积是计算机视觉里最像“显微镜”的操作：每次只看图像的一小块，
+            用一个小矩阵对邻域做加权和。核不同，看到的东西就不同：
+            平均核看到“平滑”，Sobel 核看到“变化”，拉普拉斯核看到“变化的速率”。
+          </p>
+          <p>
+            这一步的关键不是记住多少个核，而是理解三件事：
+            <strong>局部性</strong>（每次只看邻域）、<strong>权重共享</strong>（同一核扫过全图）、
+            <strong>线性叠加</strong>（输出是输入的加权和）。这三点后来会原封不动地出现在 CNN 的卷积层里。
+          </p>
+
+          <div class="kpis">
+            <div class="kpi"><span class="kpi-value">1,113</span><span class="kpi-label">SIFT 关键点 / Lena</span></div>
+            <div class="kpi"><span class="kpi-value">128<small>D</small></span><span class="kpi-label">每个关键点的描述子</span></div>
+            <div class="kpi"><span class="kpi-value">336<small>→2</small></span><span class="kpi-label">crossCheck 匹配 / 比值检验后</span></div>
+            <div class="kpi"><span class="kpi-value">786<small>×742</small></span><span class="kpi-label">拼接画布 / 59 个内点</span></div>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head"><span>02_convolution_and_sift.py</span><span>PYTHON / OPENCV</span></div>
+            <pre><span class="k">import</span> cv2 <span class="k">as</span> cv
+<span class="k">import</span> numpy <span class="k">as</span> np
+
+<span class="c"># 3×3 Sobel：x 方向梯度</span>
+kx = np.array([[-1, 0, 1],
+               [-2, 0, 2],
+               [-1, 0, 1]], dtype=np.float32)
+gx = cv.filter2D(gray, cv.CV_16S, kx)      <span class="c"># 有符号，防溢出</span>
+gx = cv.convertScaleAbs(gx)
+
+<span class="c"># SIFT：关键点 + 128 维描述子</span>
+sift = cv.SIFT_create()
+kp, des = sift.detectAndCompute(gray, <span class="k">None</span>)
+
+<span class="c"># RANSAC：估计单应性</span>
+H, mask = cv.findHomography(src_pts, dst_pts, cv.RANSAC, 5.0)</pre>
+          </div>
+        </section>
+
+        <section class="lab-section" id="convolution">
+          <div class="section-label">02 / 卷积</div>
+          <h2>把核放到图上，<br>逐像素地问一遍</h2>
+          <p>
+            下面的工作台把 Lena 缩成 320×320 的灰度图，用 3×3 核逐像素卷积。
+            点选不同的核，观察输出如何从“图像”变成“平滑图”“边缘图”或“梯度图”。
+            边界像素按复制处理，避免出现黑边。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 01</span>
+                <h3>卷积工作台</h3>
+              </div>
+              <p class="demo-note">灰度输入 / 3×3 核 / 边界复制。Sobel 与 Laplacian 的输出取绝对值，便于显示。</p>
+            </div>
+            <div class="demo-body">
+              <div class="demo-grid">
+                <div class="canvas-panel">
+                  <span class="canvas-label">INPUT / GRAY 320</span>
+                  <canvas id="convInput" width="320" height="320" aria-label="卷积输入图"></canvas>
+                </div>
+                <div class="canvas-panel">
+                  <span class="canvas-label" id="convLabel">MEAN / OUTPUT</span>
+                  <canvas id="convOutput" width="320" height="320" aria-label="卷积输出图"></canvas>
+                </div>
+              </div>
+              <div class="demo-controls">
+                <div class="chip-row" role="group" aria-label="选择卷积核">
+                  <button class="chip is-active" data-kernel="mean" type="button">均值</button>
+                  <button class="chip" data-kernel="gaussian" type="button">高斯</button>
+                  <button class="chip" data-kernel="sharpen" type="button">锐化</button>
+                  <button class="chip" data-kernel="sobelX" type="button">Sobel X</button>
+                  <button class="chip" data-kernel="sobelY" type="button">Sobel Y</button>
+                  <button class="chip" data-kernel="laplacian" type="button">Laplacian</button>
+                </div>
+                <div class="demo-grid demo-grid--side">
+                  <div class="demo-side">
+                    <h4>当前核</h4>
+                    <div class="kernel" id="kernelGrid" aria-label="当前 3×3 卷积核"></div>
+                    <div class="kernel-note" id="kernelNote"></div>
+                  </div>
+                  <div class="demo-side">
+                    <h4>怎么读</h4>
+                    <p>均值/高斯是低通：高频细节被削弱；锐化把高频加回去；Sobel 是一阶差分，响应边缘；Laplacian 是二阶差分，对噪声更敏感。</p>
+                    <p style="margin-top:8px">注意：卷积核旋转 180° 才是严格意义上的卷积；OpenCV 的 <code>filter2D</code> 实际做的是相关。对对称核没有区别，对非对称核要留意。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lab-section" id="edges">
+          <div class="section-label">03 / 平滑与边缘</div>
+          <h2>边缘不是画出来的，<br>是差分出来的</h2>
+          <p>
+            平滑与边缘是一对相反的操作：均值/高斯/中值滤波在压高频，
+            而 Roberts、Prewitt、Sobel、Laplacian 在放大高频。
+            实验里先用高斯去噪，再转 <code>CV_16S</code> 保存梯度（防止负值和溢出），
+            最后用 <code>convertScaleAbs</code> 转回可见的 uint8。
+          </p>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>算子</th><th>模板特点</th><th>适合</th><th>局限</th></tr></thead>
+              <tbody>
+                <tr><td>Roberts</td><td>2×2 对角差分</td><td>陡峭、低噪声的 ±45° 边缘</td><td>定位不准，线条较粗</td></tr>
+                <tr><td>Prewitt</td><td>3×3 均匀差分</td><td>灰度渐变、噪声较多</td><td>没有距离权重</td></tr>
+                <tr><td>Sobel</td><td>3×3 加权差分</td><td>抗噪与定位的综合折中</td><td>仍需要阈值与后处理</td></tr>
+                <tr><td>Laplacian</td><td>二阶微分</td><td>判断明暗区、锐化</td><td>对噪声敏感，双像素边界</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="figure-grid">
+            <figure class="figure">
+              <img src="../assets/img/lab2-gaussian.webp" alt="高斯滤波去噪前后的对比">
+              <figcaption><b>FIG. 02</b> 高斯滤波：对高斯噪声有效，核越大越平滑；自定义核与 <code>GaussianBlur</code> 结果一致。</figcaption>
+            </figure>
+            <figure class="figure">
+              <img src="../assets/img/lab2-edges.webp" alt="Roberts、Prewitt、Sobel、Laplacian 边缘检测对比">
+              <figcaption><b>FIG. 03</b> 四种算子对比。Sobel 的边缘最清晰；Laplacian 出现双像素边界，更适合锐化而非直接检测。</figcaption>
+            </figure>
+          </div>
+
+          <aside class="callout">
+            <span class="callout-label">为什么中值滤波对椒盐噪声最好？</span>
+            <p>椒盐噪声是孤立的极端值。均值/高斯会把极端值“抹开”成模糊斑块，而中值滤波对邻域排序后取中间值，极端值直接被排除。代价是计算量更大，且对细纹理可能过度平滑。</p>
+          </aside>
+        </section>
+
+        <section class="lab-section" id="sift">
+          <div class="section-label">04 / SIFT</div>
+          <h2>换一个角度，<br>还能认出同一个点吗？</h2>
+          <p>
+            SIFT 要解决的是“可重复性”：同一物体在不同尺度、不同旋转、不同视角下，
+            关键点应该还能被稳定地找到。它的流程可以拆成七步：
+            上采样与高斯模糊、生成高斯金字塔、DoG 金字塔、尺度空间极值检测、
+            关键点主方向、128 维描述子、匹配与几何验证。
+          </p>
+          <p>
+            比值检验（ratio test）是匹配阶段最重要的一道闸门：
+            对每个描述子找最近邻和次近邻，只有当
+            <code>d<sub>1</sub> &lt; 0.7 · d<sub>2</sub></code> 时才保留。
+            如果一个点与两个候选都“很像”，说明描述子歧义大，宁可不匹配。
+          </p>
+
+          <div class="demo">
+            <div class="demo-head">
+              <div>
+                <span class="label">INTERACTIVE / 02</span>
+                <h3>匹配结果切片</h3>
+              </div>
+              <p class="demo-note">切换查看：暴力匹配、RANSAC 内点、拼接连线、融合结果。图来自实验二实际输出。</p>
+            </div>
+            <div class="demo-body">
+              <div class="tabs" data-tabs>
+                <div class="tab-list" role="tablist" aria-label="SIFT 与拼接结果">
+                  <button class="tab is-active" data-tab="match" type="button" role="tab" aria-selected="true">暴力匹配</button>
+                  <button class="tab" data-tab="inlier" type="button" role="tab" aria-selected="false">RANSAC 内点</button>
+                  <button class="tab" data-tab="stitch-match" type="button" role="tab" aria-selected="false">拼接连线</button>
+                  <button class="tab" data-tab="stitch" type="button" role="tab" aria-selected="false">融合结果</button>
+                </div>
+                <div class="tab-panel is-active" data-panel="match">
+                  <figure class="figure">
+                    <img src="../assets/img/lab2-sift-keypoints.webp" alt="SIFT 关键点与暴力匹配结果">
+                    <figcaption><b>FIG. 04</b> Eiffel_2 检测到 1,500 个关键点，Eiffel_1 检测到 1,306 个；crossCheck 得到 336 对匹配。</figcaption>
+                  </figure>
+                </div>
+                <div class="tab-panel" data-panel="inlier" hidden>
+                  <figure class="figure">
+                    <img src="../assets/img/lab2-sift-inliers.webp" alt="RANSAC 内点与单应性变换框">
+                    <figcaption><b>FIG. 05</b> 对距离最小的 30 对匹配做 RANSAC，得到 7 个内点，足以估计一个粗略的单应性。</figcaption>
+                  </figure>
+                </div>
+                <div class="tab-panel" data-panel="stitch-match" hidden>
+                  <figure class="figure">
+                    <img src="../assets/img/lab2-stitch-matches.webp" alt="两张室内图像之间的 SIFT 匹配连线">
+                    <figcaption><b>FIG. 06</b> 拼接前：in1=988、in2=942 个关键点，比值检验后 85 对匹配，RANSAC 保留 59 个内点。</figcaption>
+                  </figure>
+                </div>
+                <div class="tab-panel" data-panel="stitch" hidden>
+                  <figure class="figure">
+                    <img src="../assets/img/lab2-stitch.webp" alt="SIFT 单应性变换后的图像拼接结果">
+                    <figcaption><b>FIG. 07</b> 拼接后：单应性把 in2 变换到 in1 坐标系，画布 786×742，重叠区做 50/50 线性融合。</figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead><tr><th>阶段</th><th>关键数字</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td>PythonSIFT / Lena</td><td><b>1,113</b> 个关键点</td><td>描述子矩阵形状 (1113, 128)</td></tr>
+                <tr><td>模板匹配 / box</td><td><b>73</b> 对可靠匹配</td><td>比值检验后，RANSAC 框出模板位置</td></tr>
+                <tr><td>Eiffel crossCheck</td><td><b>336</b> 对 → 比值 <b>2</b> 对</td><td>铁塔网状结构高度重复，描述子歧义强</td></tr>
+                <tr><td>拼接匹配</td><td><b>85</b> 对 → <b>59</b> 内点</td><td>单应性 H 近似平移 + 小旋转/缩放</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <aside class="callout">
+            <span class="callout-label">为什么 336 对只剩 2 对？</span>
+            <p>这不是代码写错了。埃菲尔铁塔的钢架是高度重复的纹理，同一描述子在多个位置都“长得差不多”，次近邻距离与最近邻几乎相等。比值检验会把这类歧义匹配全部过滤掉——它的目标不是“多”，而是“确定”。</p>
+          </aside>
+
+          <div class="code-block">
+            <div class="code-head"><span>02_sift_stitch.py</span><span>MATCH → RANSAC → WARP</span></div>
+            <pre><span class="c"># 1. 比值检验：最近邻 / 次近邻</span>
+good = []
+<span class="k">for</span> m, n <span class="k">in</span> knn_matches:
+    <span class="k">if</span> m.distance &lt; 0.75 * n.distance:
+        good.append(m)
+
+<span class="c"># 2. RANSAC 估计单应性</span>
+src_pts = np.float32([kp1[m.queryIdx].pt <span class="k">for</span> m <span class="k">in</span> good]).reshape(-1, 1, 2)
+dst_pts = np.float32([kp2[m.trainIdx].pt <span class="k">for</span> m <span class="k">in</span> good]).reshape(-1, 1, 2)
+H, mask = cv.findHomography(src_pts, dst_pts, cv.RANSAC, 5.0)
+
+<span class="c"># 3. 把 in2 变换到 in1 的画布</span>
+warped = cv.warpPerspective(in2, H, (canvas_w, canvas_h))
+<span class="c"># 4. 重叠区 50/50 线性融合</span>
+blend = cv.addWeighted(in1_canvas, 0.5, warped, 0.5, 0)</pre>
+          </div>
+        </section>
+
+        <section class="lab-section" id="takeaway">
+          <div class="section-label">05 / 复盘</div>
+          <h2>我学到的</h2>
+          <ul class="bullets">
+            <li><strong>卷积是“局部加权和”。</strong> 核决定看什么：平均看趋势，差分看变化，二阶差分看变化的拐点。</li>
+            <li><strong>平滑与边缘永远在拉扯。</strong> 去噪会削弱边缘，边缘检测会放大噪声；高斯预平滑是折中，不是免费午餐。</li>
+            <li><strong>SIFT 的不变性来自“尺度空间 + 主方向”。</strong> 不是把图缩放一遍再匹配，而是在多个尺度上同时找稳定结构。</li>
+            <li><strong>匹配不是终点，几何验证才是。</strong> 比值检验过滤歧义，RANSAC 剔除离群点，单应性把点对变成变换。</li>
+            <li><strong>数字要带着条件读。</strong> 336 对匹配不一定比 2 对好；7 个内点能估计 H，但不代表拼接一定稳。</li>
+          </ul>
+          <aside class="callout callout--dark">
+            <span class="callout-label">一句话带走</span>
+            <p>卷积让机器看见“局部”，SIFT 让机器记住“可重复的局部”，RANSAC 让机器只相信“彼此一致的局部”。</p>
+          </aside>
+        </section>
+
+      </main>
+
+      <aside class="lab-aside">
+        <nav class="lab-nav" aria-label="本页目录">
+          <a href="#question"><span>01</span> 邻域与卷积</a>
+          <a href="#convolution"><span>02</span> 卷积工作台</a>
+          <a href="#edges"><span>03</span> 平滑与边缘</a>
+          <a href="#sift"><span>04</span> SIFT 与拼接</a>
+          <a href="#takeaway"><span>05</span> 我学到的</a>
+        </nav>
+        <div class="aside-card">
+          <span class="label">实验读数</span>
+          <p>从 3×3 核到 128 维描述子，再到 3×3 单应性矩阵；尺度在变，局部性没有变。</p>
+          <div class="mini-stat"><span>Lena 关键点</span><b>1,113</b></div>
+          <div class="mini-stat"><span>拼接内点</span><b>59 / 85</b></div>
+          <div class="mini-stat"><span>教材章节</span><b>第 2 章</b></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="01-pixels.html">01 像素、颜色与几何</a>
+          <a href="02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="05-detection.html">05 框、掩码与实时性</a>
+          <a href="06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="../index.html">总览</a>
+          <a href="../atlas.html">算法索引</a>
+          <a href="../about.html">关于与参考</a>
+          <a href="../index.html#pipeline">视觉流水线</a>
+          <a href="../index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/js/shared.js"></script>
+  <script src="../assets/js/lab2.js"></script>
+</body>
+</html>

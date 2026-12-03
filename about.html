@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关于 / ABOUT — 视觉档案</title>
+  <meta name="description" content="《视觉档案》课程大作业说明：设计原则、数据来源、教材章节映射、参考书目与技术说明。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body data-root="">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>ABOUT / COLOPHON</span>
+      </div>
+      <div class="topbar-group">
+        <span>COURSE WORK / 2026.12</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="index.html">总览</a>
+        <a class="nav-link" href="experiments/01-pixels.html">实验档案</a>
+        <a class="nav-link" href="atlas.html">算法索引</a>
+        <a class="nav-link" href="about.html" aria-current="page">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="index.html">总览 <span>00</span></a>
+    <a href="experiments/01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="atlas.html">算法索引 <span>33</span></a>
+    <a href="about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="about-hero">
+      <div class="wrap about-grid">
+        <div>
+          <div class="eyebrow"><span class="dot"></span>ABOUT / A COURSE WORK</div>
+          <h1 class="display" style="margin-top:20px">一份作业，<br><span class="stroke">一次复盘</span></h1>
+          <p class="lede" style="margin-top:28px;max-width:38em">
+            这不是课件搬运，也不是“AI 生成感”的展示页。
+            它把六次上机的代码、参数、结果图和失败边界重新组织了一遍，
+            试图回答一个比“我学了哪些算法”更好的问题：
+            <strong>我现在怎样看一张图？</strong>
+          </p>
+        </div>
+        <aside class="author-card">
+          <span class="label">AUTHOR / 作者</span>
+          <div class="author-name">张益铭</div>
+          <div class="author-meta">智能科学与技术 2402<br>计算机视觉 · 2026 秋</div>
+          <div class="author-list">
+            <div><span>课程</span><b>计算机视觉</b></div>
+            <div><span>学期</span><b>2026 秋</b></div>
+            <div><span>学校</span><b>中国石油大学（华东）</b></div>
+            <div><span>实验</span><b>6 次 / 33 个概念</b></div>
+            <div><span>版本</span><b>2026.12.03</b></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="manifesto">
+      <div class="wrap">
+        <p>“我不想把学过的算法排成一张<em>名词表</em>。我想把它们放回做实验的顺序里，让每个概念都能被一张图、一个参数或一次失败解释。”</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap about-columns">
+        <div>
+          <span class="section-index">01 / WHY</span>
+          <h2>为什么做这个网站</h2>
+          <p>
+            学期结束时，我的硬盘里有六次上机的脚本、报告、截图和压缩包。
+            它们很完整，但也很散：图像处理在一处，CNN 在另一处，
+            检测与识别又各自为政。这个网站的第一动机，是给它们一条共同的叙事线。
+          </p>
+          <p>
+            第二个动机是“把话说清楚”。课程里很多概念听起来很近——
+            滤波与卷积、语义分割与实例分割、检测与识别——只有真正做过实验、
+            看过失败结果，才知道它们的边界在哪里。网站把这条边界写出来，
+            也把不能说明的部分标出来。
+          </p>
+          <p>
+            第三个动机是审美。计算机视觉本身就有很强的视觉性：
+            栅格、通道、梯度、框、掩码、关键点。网站希望用“实验档案”的视觉语言
+            呈现这些内容，而不是套一个通用的科技产品模板。
+          </p>
+        </div>
+        <div>
+          <span class="section-index">02 / HOW</span>
+          <h2>怎么读这个网站</h2>
+          <p>
+            如果你只有五分钟：先看首页的“视觉流水线”，再从任意一个实验页的
+            “复盘”读起。每页的“我学到的”都压缩了这次实验最重要的判断。
+          </p>
+          <p>
+            如果你想复习：打开“算法索引”，按章节筛选或直接搜索；
+            每张卡片给最短解释与一条公式，完整过程回到实验页。
+          </p>
+          <p>
+            如果你要看证据：每个实验页都保留了关键参数、真实结果图和数据边界。
+            尤其是上机四与上机五，训练规模有限，页面明确写了“不能说明什么”。
+          </p>
+        </div>
+      </div>
+
+      <div class="wrap" style="margin-top:56px">
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead><tr><th>上机</th><th>主题</th><th>教材章节</th><th>核心问题</th></tr></thead>
+            <tbody>
+              <tr><td>01</td><td>像素、颜色与几何</td><td>第 2 章 · 基础知识</td><td>图像在计算机里是什么？</td></tr>
+              <tr><td>02</td><td>卷积、边缘与 SIFT</td><td>第 2 章 · 基础知识 / 图像拼接</td><td>怎样在局部找到可重复的结构？</td></tr>
+              <tr><td>03</td><td>LeNet 与手写数字</td><td>第 3 章 · 图像分类</td><td>怎样让特征从数据里学习？</td></tr>
+              <tr><td>04</td><td>从超像素到 FCN</td><td>第 4 章 · 图像语义分割</td><td>怎样让每个像素都有类别？</td></tr>
+              <tr><td>05</td><td>框、掩码与实时性</td><td>第 5 章 · 目标检测</td><td>怎样同时回答“是什么”和“在哪里”？</td></tr>
+              <tr><td>06</td><td>从 Haar 到 FaceNet</td><td>第 6 章 · 识别</td><td>怎样从“有脸”走到“是谁”？</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">03 / PRINCIPLES</span>
+            <h2 class="section-title">五条<em>设计原则</em></h2>
+          </div>
+          <p class="section-note">
+            这些原则不是“风格偏好”，而是为了让内容更可读、更可信、更少噪音。
+          </p>
+        </div>
+
+        <div class="reflection-list reveal">
+          <article class="reflection-item">
+            <span class="rn">D.01</span>
+            <h3>先内容，后装饰。</h3>
+            <p>每一页先确定要解释的实验事实，再决定用什么图、什么交互。没有为了“好看”而存在的动画，也没有和知识点无关的插画。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">D.02</span>
+            <h3>真实数据，保留边界。</h3>
+            <p>结果图、参数量、损失、距离都来自实验记录。训练不足、数据有限、指标缺失的地方，明确写出来，不用“效果显著”这类模糊词。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">D.03</span>
+            <h3>一页一个交互，不做噪音。</h3>
+            <p>每个交互都对应一个概念：通道、卷积核、训练轮次、超像素迭代、IoU、级联、距离阈值。交互是为了让抽象关系变得可操作。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">D.04</span>
+            <h3>像实验档案，不像产品官网。</h3>
+            <p>纸张底色、坐标标注、编号、等宽字、细线框，都是“记录”的语言。避免渐变光球、玻璃卡片和通用的 AI 落地页结构。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">D.05</span>
+            <h3>手机上也读得下去。</h3>
+            <p>布局按内容重排，交互控件保持可点按；尊重“减少动态效果”的系统设置。网站首先是用来读的，不是用来截图的。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">04 / REFERENCES</span>
+            <h2 class="section-title">教材、课件<br>与<em>延伸阅读</em></h2>
+          </div>
+          <p class="section-note">
+            知识结构参照课程课件与课堂讲授；以下文献用于核对概念与补充背景。
+            页面不复制教材原文，只用自己的话重述。
+          </p>
+        </div>
+
+        <ol class="refs reveal">
+          <li><b>王风华.</b> 计算机视觉课程课件（第 1—9 章）. 中国石油大学（华东）, 2026.</li>
+          <li><b>Szeliski, R.</b> Computer Vision: Algorithms and Applications, 2nd ed. Springer, 2022.</li>
+          <li><b>Gonzalez, R. C., Woods, R. E.</b> Digital Image Processing, 4th ed. Pearson, 2018.</li>
+          <li><b>Prince, S. J. D.</b> Computer Vision: Models, Learning, and Inference. Cambridge University Press, 2012.</li>
+          <li><b>Goodfellow, I., Bengio, Y., Courville, A.</b> Deep Learning. MIT Press, 2016.</li>
+          <li><b>Lowe, D. G.</b> Distinctive Image Features from Scale-Invariant Keypoints. IJCV, 2004.</li>
+          <li><b>Canny, J.</b> A Computational Approach to Edge Detection. IEEE TPAMI, 1986.</li>
+          <li><b>Achanta, R. et al.</b> SLIC Superpixels Compared to State-of-the-Art Superpixel Methods. IEEE TPAMI, 2012.</li>
+          <li><b>Long, J., Shelhamer, E., Darrell, T.</b> Fully Convolutional Networks for Semantic Segmentation. CVPR, 2015.</li>
+          <li><b>Ren, S. et al.</b> Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks. NeurIPS, 2015.</li>
+          <li><b>He, K. et al.</b> Mask R-CNN. ICCV, 2017.</li>
+          <li><b>Redmon, J., Farhadi, A.</b> YOLOv3: An Incremental Improvement. arXiv:1804.02767, 2018.</li>
+          <li><b>Viola, P., Jones, M.</b> Rapid Object Detection using a Boosted Cascade of Simple Features. CVPR, 2001.</li>
+          <li><b>Schroff, F., Kalenichenko, D., Philbin, J.</b> FaceNet: A Unified Embedding for Face Recognition and Clustering. CVPR, 2015.</li>
+          <li><b>Deng, J. et al.</b> RetinaFace: Single-shot Multi-level Face Localisation in the Wild. CVPR, 2020.</li>
+        </ol>
+
+        <div class="tech-note">
+          <span class="label">素材与数据说明</span>
+          <p>
+            网站中的实验结果图、训练曲线、混淆矩阵、检测框与掩码均来自本人在
+            <span class="mono">E:\计算机视觉上机1—6</span> 中的实验输出；课程结构与章节标题参考老师提供的课件。
+            未使用网络图片、外部统计数字或未实际运行的模型结果。
+          </p>
+        </div>
+
+        <div class="tech-note">
+          <span class="label">技术说明</span>
+          <p>
+            原生 HTML / CSS / JavaScript，无框架、无构建步骤、无外部 CDN 请求；字体使用本地 Noto Serif/Sans SC 子集。
+            交互在 Canvas 与原生 DOM 上实现；布局适配桌面与手机，并尊重 <span class="mono">prefers-reduced-motion</span>。
+          </p>
+        </div>
+
+        <div class="tech-note">
+          <span class="label">数据边界</span>
+          <p>
+            上机四仅用 676 张 VOC 图像、2 个 epoch 训练 FCN32；上机五的训练均为一个 batch 的最小闭环，未计算独立验证集 mAP。
+            这些结果用于验证流程与理解概念，不代表模型在完整数据集上的最终性能。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="wrap">
+        <div class="manifesto" style="border-top:0;padding-top:0">
+          <p>课程会结束，代码会归档。<br>但“先问表示，再问模型”的习惯，可以<em>留久一点</em>。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="experiments/01-pixels.html">01 像素、颜色与几何</a>
+          <a href="experiments/02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="experiments/03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="experiments/04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="experiments/05-detection.html">05 框、掩码与实时性</a>
+          <a href="experiments/06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="index.html">总览</a>
+          <a href="atlas.html">算法索引</a>
+          <a href="about.html">关于与参考</a>
+          <a href="index.html#pipeline">视觉流水线</a>
+          <a href="index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/shared.js"></script>
+</body>
+</html>

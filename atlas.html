@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>算法索引 / SPECIMEN CABINET — 视觉档案</title>
+  <meta name="description" content="计算机视觉课程算法索引：33 个概念，从图像表示、滤波、SIFT、LeNet、语义分割、目标检测到人脸识别，附公式与课程位置。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body data-root="">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>INDEX / 33 ENTRIES</span>
+      </div>
+      <div class="topbar-group">
+        <span>SEARCHABLE CONCEPT ATLAS</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="index.html">总览</a>
+        <a class="nav-link" href="experiments/01-pixels.html">实验档案</a>
+        <a class="nav-link" href="atlas.html" aria-current="page">算法索引</a>
+        <a class="nav-link" href="about.html">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="index.html">总览 <span>00</span></a>
+    <a href="experiments/01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="atlas.html">算法索引 <span>33</span></a>
+    <a href="about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="atlas-hero">
+      <div class="wrap">
+        <div class="eyebrow"><span class="dot"></span>COURSE INDEX / 33 SPECIMENS</div>
+        <h1 class="display" style="margin-top:18px">算法<br><span class="stroke">标本柜</span></h1>
+        <p class="lede" style="margin-top:26px;max-width:40em">
+          把课程里的算法从“名词”还原成“操作”：它接受什么输入、输出什么、
+          用哪条公式、解决哪类问题。33 个词条按六次实验的主章节排列，也可以直接搜索。
+        </p>
+
+        <div class="atlas-toolbar">
+          <label class="search-box">
+            <span class="mono">⌕</span>
+            <input id="algoSearch" type="search" placeholder="搜索 SIFT / IoU / 超像素 / 交叉熵 ..." aria-label="搜索算法">
+          </label>
+          <div class="filter-chips" role="group" aria-label="按章节筛选">
+            <button class="chip is-active" data-filter="all" type="button">全部</button>
+            <button class="chip" data-filter="01" type="button">01 表示</button>
+            <button class="chip" data-filter="02" type="button">02 滤波/特征</button>
+            <button class="chip" data-filter="03" type="button">03 分类</button>
+            <button class="chip" data-filter="04" type="button">04 分割</button>
+            <button class="chip" data-filter="05" type="button">05 检测</button>
+            <button class="chip" data-filter="06" type="button">06 识别</button>
+          </div>
+          <span class="atlas-count" id="algoCount">33 / 33 ENTRIES</span>
+        </div>
+
+        <div class="algo-grid" id="algoGrid"></div>
+        <div class="algo-empty" id="algoEmpty">没有匹配的词条。试试 “SIFT”、“IoU” 或清空筛选。</div>
+        <noscript><p style="margin-top:20px;font-size:12px;color:var(--muted)">算法索引的搜索与筛选需要 JavaScript。你仍然可以直接浏览六个实验页，或查看下方课程地图与公式。</p></noscript>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">01 / COURSE MAP</span>
+            <h2 class="section-title">九章课件，<br>六次上机<em>落在</em>哪里</h2>
+          </div>
+          <p class="section-note">
+            第 1 章给出地图，第 2 章打基础，第 3—6 章对应分类、分割、检测与识别。
+            第 7—9 章仍在课件里，这次没有上机，但它们是这条路径的下一段。
+          </p>
+        </div>
+
+        <div class="chapter-map reveal">
+          <div class="map-node">
+            <b>CH 01</b><strong>概述</strong><span>地图 / 任务边界</span>
+          </div>
+          <a class="map-node is-lab" href="experiments/01-pixels.html">
+            <b>CH 02</b><strong>基础知识</strong><span>EXP 01—02 / 表示 · 滤波 · SIFT</span>
+          </a>
+          <a class="map-node is-lab" href="experiments/03-cnn.html">
+            <b>CH 03</b><strong>图像分类</strong><span>EXP 03 / LeNet</span>
+          </a>
+          <a class="map-node is-lab" href="experiments/04-segmentation.html">
+            <b>CH 04</b><strong>语义分割</strong><span>EXP 04 / SLIC · FCN</span>
+          </a>
+          <a class="map-node is-lab" href="experiments/05-detection.html">
+            <b>CH 05</b><strong>目标检测</strong><span>EXP 05 / R-CNN · YOLO</span>
+          </a>
+          <a class="map-node is-lab" href="experiments/06-face.html">
+            <b>CH 06</b><strong>识别</strong><span>EXP 06 / Haar · FaceNet</span>
+          </a>
+          <div class="map-node is-future">
+            <b>CH 07</b><strong>目标跟踪</strong><span>未拆封 / SOT · MOT</span>
+          </div>
+          <div class="map-node is-future">
+            <b>CH 08</b><strong>多目视觉</strong><span>未拆封 / 立体 · 深度</span>
+          </div>
+          <div class="map-node is-future">
+            <b>CH 09</b><strong>视觉问答</strong><span>未拆封 / VQA · 多模态</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">02 / FORMULA SHEET</span>
+            <h2 class="section-title">六条公式，<br>六种<em>看法</em></h2>
+          </div>
+          <p class="section-note">
+            公式不是用来背的，是用来提醒“输入怎样变成输出”的。
+            这里只保留最必要的形式，变量含义写在每张卡片下面。
+          </p>
+        </div>
+
+        <div class="formula-grid reveal">
+          <article class="formula-card">
+            <span class="label">CONVOLUTION</span>
+            <h3>二维卷积</h3>
+            <div class="math">g(x,y) = Σ<sub>i,j</sub> f(x+i, y+j) · h(i,j)</div>
+            <p>f 是输入，h 是核。核决定看什么；局部性和权重共享是后面 CNN 的基础。</p>
+          </article>
+          <article class="formula-card">
+            <span class="label">GAUSSIAN</span>
+            <h3>高斯核</h3>
+            <div class="math">G(x,y) = (1/2πσ²) e<sup>−(x²+y²)/2σ²</sup></div>
+            <p>σ 越大，核越宽，平滑越强。它按距离加权，所以比均值核更保边缘。</p>
+          </article>
+          <article class="formula-card">
+            <span class="label">MATCHING</span>
+            <h3>SIFT 比值检验</h3>
+            <div class="math">d₁ &lt; 0.7 · d₂</div>
+            <p>最近邻距离必须明显小于次近邻。歧义大的匹配会被舍弃，宁缺毋滥。</p>
+          </article>
+          <article class="formula-card">
+            <span class="label">CLASSIFICATION</span>
+            <h3>Softmax / 交叉熵</h3>
+            <div class="math">p<sub>i</sub> = e<sup>z<sub>i</sub></sup> / Σ<sub>j</sub> e<sup>z<sub>j</sub></sup><br>L = −log p<sub>y</sub></div>
+            <p>把得分变成概率，再惩罚正确类别的负对数概率。概率高不等于校准可靠。</p>
+          </article>
+          <article class="formula-card">
+            <span class="label">DETECTION</span>
+            <h3>IoU</h3>
+            <div class="math">IoU = |A ∩ B| / |A ∪ B|</div>
+            <p>衡量两个框的重合度。NMS 用它判断“这个框是不是在重复说同一件事”。</p>
+          </article>
+          <article class="formula-card">
+            <span class="label">METRIC LEARNING</span>
+            <h3>Triplet Loss</h3>
+            <div class="math">L = max(0, d(a,p) − d(a,n) + margin)</div>
+            <p>让同一人的距离小于不同人的距离，并留出 margin。FaceNet 用这种损失学习嵌入。</p>
+          </article>
+        </div>
+
+        <div class="callout" style="margin-top:30px">
+          <span class="callout-label">怎么用这份索引</span>
+          <p>先按章节筛选，再搜索关键词。每张卡片只给“最短解释 + 一条公式”，完整的过程、参数和结果在对应的实验页里。索引不是教材替代品，它只是把散落的概念放回一张可检索的地图。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="experiments/01-pixels.html">01 像素、颜色与几何</a>
+          <a href="experiments/02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="experiments/03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="experiments/04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="experiments/05-detection.html">05 框、掩码与实时性</a>
+          <a href="experiments/06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="index.html">总览</a>
+          <a href="atlas.html">算法索引</a>
+          <a href="about.html">关于与参考</a>
+          <a href="index.html#pipeline">视觉流水线</a>
+          <a href="index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/atlas.js"></script>
+</body>
+</html>

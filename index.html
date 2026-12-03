@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>视觉档案 / VISION ARCHIVE — 从像素到语义</title>
+  <meta name="description" content="计算机视觉课程大作业：以六次上机实验为线索，从像素、滤波、SIFT、LeNet、语义分割、目标检测到人脸识别，记录一条从图像到语义的学习路径。">
+  <meta name="theme-color" content="#f2efe6">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body data-root="">
+  <div class="scroll-progress" data-scroll-progress></div>
+
+  <div class="topbar">
+    <div class="wrap">
+      <div class="topbar-group">
+        <span class="live">CV / 2026 AUTUMN</span>
+        <span>中国石油大学（华东）· 计算机视觉</span>
+      </div>
+      <div class="topbar-group">
+        <span>COURSE ARCHIVE / 06 EXPERIMENTS</span>
+        <span data-clock>--:--:--</span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="index.html" aria-label="视觉档案首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span>
+        </span>
+        <span>
+          <span class="brand-name">视觉档案</span>
+          <span class="brand-sub">VISION ARCHIVE</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="index.html" aria-current="page">总览</a>
+        <a class="nav-link" href="experiments/01-pixels.html">实验档案</a>
+        <a class="nav-link" href="atlas.html">算法索引</a>
+        <a class="nav-link" href="about.html">关于</a>
+      </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="切换到暗房模式" title="暗房 / DARK">
+          <span class="ico" aria-hidden="true"></span>
+        </button>
+        <button class="menu-toggle" data-menu-toggle type="button" aria-label="打开菜单" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-menu" data-mobile-menu>
+    <a href="index.html">总览 <span>00</span></a>
+    <a href="experiments/01-pixels.html">实验档案 <span>01—06</span></a>
+    <a href="atlas.html">算法索引 <span>33</span></a>
+    <a href="about.html">关于 <span>INFO</span></a>
+  </div>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="hero-kicker">
+              <span class="line"></span>
+              <span class="eyebrow"><span class="dot"></span>COMPUTER VISION · COURSE WORK</span>
+            </div>
+            <h1 class="display hero-title">
+              从像素
+              <span class="line2"><span class="stroke">到语义</span><span class="small-mark" aria-hidden="true"></span></span>
+            </h1>
+            <p class="hero-en">FROM PIXELS TO MEANING / SIX EXPERIMENTS</p>
+            <p class="hero-desc">
+              这是一份计算机视觉课程的学习档案。六次上机，从读取一张图开始，
+              经过颜色、卷积、特征、分类、分割、检测与识别，最后回到一个问题：
+              <strong>机器究竟怎样“看见”世界？</strong>
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn--solid" href="experiments/01-pixels.html">进入实验档案</a>
+              <a class="btn" href="atlas.html">查看算法索引</a>
+            </div>
+            <div class="hero-foot">
+              <span class="cross" aria-hidden="true"></span>
+              <span>SCROLL TO INSPECT</span>
+              <span>·</span>
+              <span>06 EXP / 33 CONCEPTS</span>
+            </div>
+          </div>
+
+          <div class="specimen" aria-label="交互式图像标本台">
+            <div class="specimen-top">
+              <span class="live-dot">SPECIMEN 000 / KITCHEN SCENE</span>
+              <span>CPU · 2026.11</span>
+            </div>
+            <div class="specimen-stage">
+              <canvas id="heroCanvas" width="900" height="900" aria-label="可切换原始、灰度、边缘与检测结果的图像"></canvas>
+              <span class="scanline" aria-hidden="true"></span>
+              <span class="specimen-corner tl" aria-hidden="true"></span>
+              <span class="specimen-corner tr" aria-hidden="true"></span>
+              <span class="specimen-corner bl" aria-hidden="true"></span>
+              <span class="specimen-corner br" aria-hidden="true"></span>
+              <span class="specimen-overlay" id="heroOverlay">RGB / 640 × 640 × 3</span>
+              <span class="specimen-cross" id="heroCross" aria-hidden="true"></span>
+              <div class="specimen-pixel" id="heroPixel">X <b>--</b> &nbsp; Y <b>--</b> &nbsp; R <b>--</b> G <b>--</b> B <b>--</b></div>
+            </div>
+            <div class="specimen-toolbar" role="group" aria-label="切换图像处理模式">
+              <button type="button" class="is-active" data-hero-mode="rgb">原始</button>
+              <button type="button" data-hero-mode="gray">灰度</button>
+              <button type="button" data-hero-mode="edges">边缘</button>
+              <button type="button" data-hero-mode="detect">检测</button>
+            </div>
+            <div class="specimen-bottom">
+              <span>移动指针读取像素</span>
+              <span>移动端可点按</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat">
+            <span class="stat-value">6</span>
+            <span class="stat-label">Experiments / 六次上机</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">33</span>
+            <span class="stat-label">Concepts / 算法与概念</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">98.48<sup>%</sup></span>
+            <span class="stat-label">LeNet / 独立测试准确率</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value">1</span>
+            <span class="stat-label">Pipeline / 从像素到语义</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="experiments">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">01 / THE ARCHIVE</span>
+            <h2 class="section-title">六个切片，<br>拼成一条视觉的<em>路径</em></h2>
+          </div>
+          <p class="section-note">
+            不按“知识点清单”排列，而按我真正做过的六次实验排列。
+            每个切片都对应课程教材的一章，也对应一组可以复现的结果、
+            一次失败和一条被记住的结论。
+          </p>
+        </div>
+
+        <div class="chapter-grid reveal">
+          <a class="chapter-card ch-01" href="experiments/01-pixels.html">
+            <div class="cc-top"><span class="cc-no">EXP 01 / 表示</span><span class="cc-tag">教材第 2 章</span></div>
+            <div class="cc-media" data-no="01"><img src="assets/img/lab1-channels.webp" alt="Lena 图像的 RGB 通道拆解与灰度图"></div>
+            <div class="cc-body">
+              <h3>像素、颜色与几何</h3>
+              <p>把图像读成数组：BGR 通道、ROI、插值、灰度变换、伽马校正、仿射变换与图像融合。</p>
+            </div>
+            <div class="cc-foot"><span>OPENCV · NUMPY</span><span class="cc-arrow">↗</span></div>
+            <span class="cc-line" aria-hidden="true"></span>
+          </a>
+
+          <a class="chapter-card ch-02" href="experiments/02-filter-feature.html">
+            <div class="cc-top"><span class="cc-no">EXP 02 / 滤波与特征</span><span class="cc-tag">教材第 2 章</span></div>
+            <div class="cc-media" data-no="02"><img src="assets/img/lab2-sift-keypoints.webp" alt="SIFT 关键点与埃菲尔铁塔图像匹配"></div>
+            <div class="cc-body">
+              <h3>卷积、边缘与 SIFT</h3>
+              <p>从 3×3 卷积核到尺度空间，在局部变化里寻找可重复的特征。</p>
+            </div>
+            <div class="cc-foot"><span>FILTER · SIFT · RANSAC</span><span class="cc-arrow">↗</span></div>
+            <span class="cc-line" aria-hidden="true"></span>
+          </a>
+
+          <a class="chapter-card ch-03" href="experiments/03-cnn.html">
+            <div class="cc-top"><span class="cc-no">EXP 03 / 分类</span><span class="cc-tag">教材第 3 章</span></div>
+            <div class="cc-media" data-no="03"><img src="assets/img/lab3-predictions.webp" alt="LeNet 在 MNIST 测试集上的正确与错误预测对照"></div>
+            <div class="cc-body">
+              <h3>LeNet 与手写数字</h3>
+              <p>让卷积核从数据中学习。训练、测试、混淆矩阵，以及 9 被认成 4 的原因。</p>
+            </div>
+            <div class="cc-foot"><span>TENSORFLOW · MNIST</span><span class="cc-arrow">↗</span></div>
+            <span class="cc-line" aria-hidden="true"></span>
+          </a>
+
+          <a class="chapter-card ch-04" href="experiments/04-segmentation.html">
+            <div class="cc-top"><span class="cc-no">EXP 04 / 分割</span><span class="cc-tag">教材第 4 章</span></div>
+            <div class="cc-media" data-no="04"><img src="assets/img/lab4-slic-9.webp" alt="SLIC 超像素分割结果"></div>
+            <div class="cc-body">
+              <h3>从超像素到 FCN</h3>
+              <p>Mean Shift、SLIC、Canny、转置卷积：每个像素都要得到一个答案。</p>
+            </div>
+            <div class="cc-foot"><span>SLIC · CANNY · FCN-32</span><span class="cc-arrow">↗</span></div>
+            <span class="cc-line" aria-hidden="true"></span>
+          </a>
+
+          <a class="chapter-card ch-05" href="experiments/05-detection.html">
+            <div class="cc-top"><span class="cc-no">EXP 05 / 检测</span><span class="cc-tag">教材第 5 章</span></div>
+            <div class="cc-media" data-no="05"><img src="assets/img/lab5-yolo.webp" alt="YOLO v3 对狗、自行车与卡车的检测结果"></div>
+            <div class="cc-body">
+              <h3>框、掩码与实时性</h3>
+              <p>Faster R-CNN、Mask R-CNN、YOLO v3：定位、分类，再到实例掩码。</p>
+            </div>
+            <div class="cc-foot"><span>R-CNN · YOLO · COCO</span><span class="cc-arrow">↗</span></div>
+            <span class="cc-line" aria-hidden="true"></span>
+          </a>
+
+          <a class="chapter-card ch-06" href="experiments/06-face.html">
+            <div class="cc-top"><span class="cc-no">EXP 06 / 识别</span><span class="cc-tag">教材第 6 章</span></div>
+            <div class="cc-media" data-no="06"><img src="assets/img/lab6-retina.webp" alt="RetinaFace 在人群中检测人脸并标出五点关键点"></div>
+            <div class="cc-body">
+              <h3>从 Haar 到 FaceNet</h3>
+              <p>滑动窗口、级联分类、度量学习与五点关键点：人脸检测与身份识别。</p>
+            </div>
+            <div class="cc-foot"><span>HOG · VIOLA-JONES · RETINAFACE</span><span class="cc-arrow">↗</span></div>
+            <span class="cc-line" aria-hidden="true"></span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="pipeline">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">02 / THE PIPELINE</span>
+            <h2 class="section-title">一张图，<br>如何变成一句<em>判断</em>？</h2>
+          </div>
+          <p class="section-note">
+            点选左侧的六个阶段，看同一套问题如何逐层改变：
+            输入从像素阵列变成特征、概率、掩码、边界框，最后变成身份向量。
+          </p>
+        </div>
+
+        <div class="pipeline-wrap reveal">
+          <div class="pipeline" role="tablist" aria-label="视觉流水线阶段">
+            <button class="pipe-stage is-active" data-stage="0" type="button" role="tab">
+              <span class="pipe-num">01</span>
+              <span><span class="pipe-name">采样</span><br><span class="pipe-en">SAMPLE / ARRAY</span></span>
+              <span class="tag">像素</span>
+            </button>
+            <button class="pipe-stage" data-stage="1" type="button" role="tab">
+              <span class="pipe-num">02</span>
+              <span><span class="pipe-name">滤波</span><br><span class="pipe-en">FILTER / GRADIENT</span></span>
+              <span class="tag">局部</span>
+            </button>
+            <button class="pipe-stage" data-stage="2" type="button" role="tab">
+              <span class="pipe-num">03</span>
+              <span><span class="pipe-name">特征</span><br><span class="pipe-en">FEATURE / MATCH</span></span>
+              <span class="tag">不变性</span>
+            </button>
+            <button class="pipe-stage" data-stage="3" type="button" role="tab">
+              <span class="pipe-num">04</span>
+              <span><span class="pipe-name">学习</span><br><span class="pipe-en">LEARN / PROBABILITY</span></span>
+              <span class="tag">分类</span>
+            </button>
+            <button class="pipe-stage" data-stage="4" type="button" role="tab">
+              <span class="pipe-num">05</span>
+              <span><span class="pipe-name">分割</span><br><span class="pipe-en">SEGMENT / PIXEL-WISE</span></span>
+              <span class="tag">像素级</span>
+            </button>
+            <button class="pipe-stage" data-stage="5" type="button" role="tab">
+              <span class="pipe-num">06</span>
+              <span><span class="pipe-name">检测与识别</span><br><span class="pipe-en">DETECT / IDENTIFY</span></span>
+              <span class="tag">语义</span>
+            </button>
+          </div>
+
+          <article class="pipe-detail">
+            <div class="pipe-detail-media">
+              <img id="pipeImage" src="assets/img/lab1-channels.webp" alt="视觉流水线阶段示意图">
+            </div>
+            <div class="pipe-detail-body">
+              <span class="label" id="pipeLabel">01 / 采样</span>
+              <h3 id="pipeTitle">一切从数字开始</h3>
+              <p id="pipeText">图像不是“图片”，而是一个三维数组：高度、宽度、通道。颜色、坐标、类型与取值范围，决定了后面每一步能做什么。</p>
+              <div style="margin-top:18px"><a class="link-underline" id="pipeLink" href="experiments/01-pixels.html">进入这一站 <span>↗</span></a></div>
+            </div>
+            <div class="pipe-detail-foot">
+              <span id="pipeMeta">IMG 640 × 640 × 3 / uint8</span>
+              <span>CLICK TO TRACE</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="atlas-preview">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">03 / THE SPECIMEN CABINET</span>
+            <h2 class="section-title">算法不是名词，<br>是<em>一组操作</em></h2>
+          </div>
+          <p class="section-note">
+            每个算法都在回答一个具体问题：输入是什么、输出是什么、代价是什么。
+            这里先抽三张标本，完整的 33 个词条在索引页。
+          </p>
+        </div>
+
+        <div class="algo-preview reveal">
+          <article class="algo-mini">
+            <div class="algo-mini-top"><span class="tag tag--accent">滤波 / 第 2 章</span><span class="mono muted">01</span></div>
+            <h3>二维卷积</h3>
+            <p>用一个小核在图上滑动，把邻域加权和写回中心像素。平滑、锐化、求梯度，都是同一件事的不同核。</p>
+            <div class="formula">g(x,y) = Σ f(x+i, y+j) · h(i,j)</div>
+          </article>
+          <article class="algo-mini">
+            <div class="algo-mini-top"><span class="tag tag--accent">特征 / 第 2 章</span><span class="mono muted">02</span></div>
+            <h3>SIFT</h3>
+            <p>在尺度空间找稳定极值点，用主方向对齐，再生成 128 维描述子。它解决的是“换了角度和远近，还能不能认出同一个点”。</p>
+            <div class="formula">DoG = G(x,y,kσ) − G(x,y,σ)</div>
+          </article>
+          <article class="algo-mini">
+            <div class="algo-mini-top"><span class="tag tag--accent">检测 / 第 5 章</span><span class="mono muted">03</span></div>
+            <h3>IoU 与 NMS</h3>
+            <p>检测器会给出很多重叠框。IoU 衡量两个框有多重合，NMS 则把“说同一件事”的重复框压下去。</p>
+            <div class="formula">IoU = |A ∩ B| / |A ∪ B|</div>
+          </article>
+        </div>
+        <div class="atlas-cta reveal">
+          <span>33 个概念 / 6 次实验 / 9 个课程章节</span>
+          <a class="link-underline" href="atlas.html">打开完整算法索引 <span>↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--tight" id="reflection">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index">04 / WHAT REMAINS</span>
+            <h2 class="section-title">课程结束后，<br>留下来的<em>五句话</em></h2>
+          </div>
+          <p class="section-note">
+            实验会结束，代码会归档。真正留下来的是判断问题的方式：
+            什么时候该用传统方法，什么时候该相信数据，什么时候该怀疑指标。
+          </p>
+        </div>
+
+        <div class="reflection-list reveal">
+          <article class="reflection-item">
+            <span class="rn">R.01</span>
+            <h3>表示，决定了后面所有步骤的上限。</h3>
+            <p>同一张图，可以是 RGB 数组、灰度矩阵、Lab 颜色、超像素集合或特征向量。选错表示，后面再复杂的模型也只是在错误的空间里努力。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">R.02</span>
+            <h3>手工特征没有过时，它把先验写进了算法。</h3>
+            <p>SIFT 的尺度空间、HOG 的梯度方向、Haar 的明暗差分，都是人对“什么值得看”的编码。深度学习不是把先验删掉，而是换了一种学习先验的方式。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">R.03</span>
+            <h3>任务定义变了，输出就变了。</h3>
+            <p>分类输出一个标签，分割输出每个像素的类别，检测输出框、类别与置信度，识别输出一个嵌入向量。先把任务说清楚，再谈模型。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">R.04</span>
+            <h3>评估比训练更容易骗人。</h3>
+            <p>验证集与训练集重叠会让指标虚高；一个 batch 的 loss 下降不等于收敛；像素准确率很高，Mean IoU 也可能很低。指标必须和任务边界一起读。</p>
+          </article>
+          <article class="reflection-item">
+            <span class="rn">R.05</span>
+            <h3>工程约束也是模型的一部分。</h3>
+            <p>CPU、内存、下载速度、版本兼容、中文路径、分辨率，都会改变最后能跑出什么。能复现的，不只是公式，还有整套环境与数据链路。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-word">VISION<span>.</span></div>
+        <p class="footer-lead">“看见”不是被动接收，<br>而是<em>把像素组织成意义</em>。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>实验档案 / Experiments</h4>
+          <a href="experiments/01-pixels.html">01 像素、颜色与几何</a>
+          <a href="experiments/02-filter-feature.html">02 卷积、边缘与 SIFT</a>
+          <a href="experiments/03-cnn.html">03 LeNet 与手写数字</a>
+          <a href="experiments/04-segmentation.html">04 从超像素到 FCN</a>
+          <a href="experiments/05-detection.html">05 框、掩码与实时性</a>
+          <a href="experiments/06-face.html">06 从 Haar 到 FaceNet</a>
+        </div>
+        <div class="footer-col">
+          <h4>索引 / Index</h4>
+          <a href="index.html">总览</a>
+          <a href="atlas.html">算法索引</a>
+          <a href="about.html">关于与参考</a>
+          <a href="index.html#pipeline">视觉流水线</a>
+          <a href="index.html#reflection">学习复盘</a>
+        </div>
+        <div class="footer-col">
+          <h4>课程 / Course</h4>
+          <p>计算机视觉<br>中国石油大学（华东）<br>2026 年秋季学期</p>
+        </div>
+        <div class="footer-col">
+          <h4>作者 / Author</h4>
+          <p>张益铭<br>智能科学与技术 2402</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>课程大作业 · 非官方页面</span>
+        <span class="author">DESIGNED &amp; BUILT BY 张益铭</span>
+        <span>© <span data-year>2026</span> / VISION ARCHIVE</span>
+        <a class="to-top" href="#main">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/shared.js"></script>
+  <script src="assets/js/home.js"></script>
+</body>
+</html>
