@@ -1417,6 +1417,8 @@ input[type="range"]::-moz-range-thumb {
 .author-list { margin-top: 22px; border-top: 1px solid var(--line); }
 .author-list div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 8.5px; color: var(--muted); }
 .author-list b { color: var(--ink); font-weight: 500; text-align: right; }
+.author-list a { border-bottom: 1px solid var(--line-2); }
+.author-list a:hover { color: var(--accent); border-color: var(--accent); }
 .manifesto { padding: clamp(50px, 8vw, 100px) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .manifesto p { font-family: var(--serif); font-size: clamp(1.55rem, 3.5vw, 3.2rem); line-height: 1.55; letter-spacing: -0.03em; max-width: 24ch; }
 .manifesto p em { font-style: normal; color: var(--accent); }
